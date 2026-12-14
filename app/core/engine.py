@@ -11,6 +11,7 @@ from app.config.settings import Settings
 from app.core.database import Database
 from app.core.logging import get_logger
 from app.dicom.ingest import DicomIngestor
+from app.dicom.commitment import StorageCommitmentService
 from app.dicom.scp import DicomScp
 from app.monitoring.health import HealthMonitor, storage_status
 from app.non_dicom.worker import NonDicomWorker
@@ -48,6 +49,14 @@ class RouterEngine:
             self.orthanc.store_instance_sync if bool(self.settings.get("orthanc", "enabled", default=True)) else None,
             bind_host=str(self.settings.get("dicom", "bind_host", default="0.0.0.0")),
             accept_storage=self.storage_accepts_new_objects,
+        )
+        self.scp.commitment = StorageCommitmentService(
+            self.database,
+            self.ingestor.objects_path,
+            self.scp.ae_title,
+            self.storage_commitment_config,
+            self.scp.access.is_allowed,
+            int(self.settings.get("dicom", "association_timeout_seconds", default=15)),
         )
         self.queue = QueueManager(
             self.database,
@@ -115,6 +124,13 @@ class RouterEngine:
         while not self._stop.is_set():
             self.apply_retention_policy()
             await asyncio.sleep(3600)
+
+    def storage_commitment_config(self) -> dict[str, Any]:
+        """Lido a cada pedido: alterações em Configurações valem sem reiniciar (exceto ligar/desligar)."""
+        return {
+            "enabled": bool(self.settings.get("dicom", "storage_commitment_enabled", default=True)),
+            "reply": str(self.settings.get("dicom", "storage_commitment_reply", default="auto")),
+        }
 
     def storage_accepts_new_objects(self) -> bool:
         """Em emergência de disco o SCP recusa C-STORE; falha ao medir o disco não bloqueia a recepção."""

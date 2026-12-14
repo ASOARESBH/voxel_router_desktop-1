@@ -273,7 +273,7 @@
   }
 
   async function loadModalities() {
-    const [rows, access] = await Promise.all([api('/api/modalities'), api('/api/dicom/access')]);
+    const [rows, access] = await Promise.all([api('/api/modalities'), api('/api/dicom/access'), ensureModalityCodes()]);
     state.modalities = rows;
     $('#modalities-warning').hidden = access.nodes.enabled > 0;
     $('#modalities-table').innerHTML = rows.length ? rows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.ae_title)}</td><td>${escapeHtml(row.host)}</td><td>${escapeHtml(row.modality)}</td><td>${escapeHtml(row.location)}</td><td>${badge(row.enabled ? 'ONLINE' : 'PAUSED', row.enabled ? 'HABILITADA' : 'DESABILITADA')}</td><td><div class="action-group"><button class="secondary" data-node-edit="${row.id}">EDITAR</button><button class="secondary" data-node-toggle="${row.id}">${row.enabled ? 'DESABILITAR' : 'HABILITAR'}</button><button class="secondary" data-node-delete="${row.id}">EXCLUIR</button></div></td></tr>`).join('') : '<tr><td colspan="7" class="empty-cell">Nenhuma modalidade cadastrada.</td></tr>';
@@ -283,11 +283,25 @@
     $('#attempts-table').innerHTML = access.attempts.length ? access.attempts.map(row => `<tr><td>${escapeHtml(row.calling_ae)}</td><td>${escapeHtml(row.source_ip)}</td><td>${escapeHtml(row.called_ae)}</td><td>${escapeHtml(attemptReasons[row.reason] || row.reason)}${attemptHint(row, access.router_ae_title) ? `<br><small>${escapeHtml(attemptHint(row, access.router_ae_title))}</small>` : ''}</td><td>${row.attempt_count}</td><td>${escapeHtml(formatUtc(row.last_seen_at))}</td><td><div class="action-group">${attemptActions(row)}</div></td></tr>`).join('') : `<tr><td colspan="7" class="empty-cell">${until ? 'Aguardando tentativas de envio. Peça para a modalidade enviar um exame de teste.' : 'Nenhuma recusa registrada.'}</td></tr>`;
   }
 
+  // Select de modalidade a partir da lista DICOM do backend; valor antigo fora da lista continua visível.
+  async function ensureModalityCodes() {
+    if (!state.modalityCodes) state.modalityCodes = await api('/api/dicom/modality-codes');
+    return state.modalityCodes;
+  }
+
+  function modalitySelect(current) {
+    const codes = state.modalityCodes || [];
+    const selected = String(current || '');
+    const legacy = selected && !codes.some(item => item.code === selected) ? `<option value="${escapeHtml(selected)}" selected>${escapeHtml(selected)} (valor antigo, fora da lista DICOM)</option>` : '';
+    const options = codes.map(item => `<option value="${escapeHtml(item.code)}" ${item.code === selected ? 'selected' : ''}>${escapeHtml(item.code)} · ${escapeHtml(item.label)}</option>`).join('');
+    return `<select name="modality" required><option value="" ${selected ? '' : 'selected'} disabled>Selecione…</option>${legacy}${options}</select>`;
+  }
+
   // Campos do cadastro/edição de modalidade; `row` preenche os valores atuais na edição.
   function modalityFields(row = {}) {
     const value = field => (row[field] === null || row[field] === undefined ? '' : escapeHtml(row[field]));
     const enabled = row.id === undefined || row.enabled ? 'checked' : '';
-    return `<label>Nome<input name="name" value="${value('name')}" required></label><label>Descrição<input name="description" value="${value('description')}"></label><label>AE Title<input name="ae_title" value="${value('ae_title')}" maxlength="16" required></label><label>IP ou faixa CIDR da modalidade<input name="host" value="${value('host')}" placeholder="192.168.0.50 ou 192.168.0.0/24" required></label><label>Porta<input name="port" type="number" value="${row.port ?? 104}" min="1" max="65535" required></label><label>Modalidade<input name="modality" value="${value('modality')}" placeholder="CT"></label><label>Fabricante<input name="manufacturer" value="${value('manufacturer')}"></label><label>Localização<input name="location" value="${value('location')}"></label><label class="checkbox-label"><input name="enabled" type="checkbox" ${enabled}> Ativa (habilitada para enviar exames)</label>`;
+    return `<label>Nome<input name="name" value="${value('name')}" required></label><label>Descrição<input name="description" value="${value('description')}"></label><label>AE Title<input name="ae_title" value="${value('ae_title')}" maxlength="16" required></label><label>IP ou faixa CIDR da modalidade<input name="host" value="${value('host')}" placeholder="192.168.0.50 ou 192.168.0.0/24" required></label><label>Porta da modalidade (devolução da confirmação de armazenamento)<input name="port" type="number" value="${row.port ?? 104}" min="1" max="65535" required></label><label>Modalidade${modalitySelect(row.modality)}</label><label>Fabricante<input name="manufacturer" value="${value('manufacturer')}"></label><label>Localização<input name="location" value="${value('location')}"></label><label class="checkbox-label"><input name="enabled" type="checkbox" ${enabled}> Ativa (habilitada para enviar exames)</label>`;
   }
 
   async function onModalitiesClick(event) {
@@ -315,7 +329,8 @@
         if (!confirm(`Trocar o AE Title de ${data.nodeName} para "${data.ae}"? A partir daí, só esse AE (com o IP cadastrado) poderá enviar exames por essa modalidade.`)) return;
         await api(`/api/dicom/attempts/${data.attemptFix}/register`, { method: 'POST', body: JSON.stringify({ node_id: Number(data.nodeId) }) });
       } else if (data.attemptRegister) {
-        openModal(`Cadastrar ${data.ae} (${data.ip})`, '<p>A modalidade passará a poder enviar exames a partir deste IP.</p><label>Nome<input name="name" required></label><label>Modalidade<input name="modality" placeholder="CT"></label><label>Localização<input name="location"></label>', async values => {
+        openModal(`Cadastrar ${data.ae} (${data.ip})`, `<p>A modalidade passará a poder enviar exames a partir deste IP.</p><label>Nome<input name="name" required></label><label>Modalidade${modalitySelect('')}</label><label>Localização<input name="location"></label><label>Porta da modalidade (devolução da confirmação de armazenamento)<input name="port" type="number" value="104" min="1" max="65535" required></label>`, async values => {
+          values.port = Number(values.port);
           await api(`/api/dicom/attempts/${data.attemptRegister}/register`, { method: 'POST', body: JSON.stringify(values) });
           await loadModalities();
         });
@@ -435,6 +450,34 @@
     sys.elements.timezone.value = system.timezone || 'America/Sao_Paulo';
     st.elements.retention_hours.value = storage.retention_hours || 168;
     st.elements.auto_delete.checked = Boolean(storage.auto_delete);
+    await loadDiagnostics();
+  }
+
+  const DIAGNOSTIC_DELIVERY = { SAME: 'mesma associação', NEW: 'nova associação' };
+
+  async function loadDiagnostics() {
+    const [overview, modalities, destinations] = await Promise.all([api('/api/diagnostics'), api('/api/modalities'), api('/api/destinations')]);
+    const form = $('#settings-commitment');
+    form.elements.storage_commitment_enabled.checked = Boolean(overview.storage_commitment.enabled);
+    form.elements.storage_commitment_reply.value = overview.storage_commitment.reply;
+    $('#commitment-state').innerHTML = !overview.scp_running ? badge('OFFLINE', 'ESCUTA DICOM PARADA') : overview.storage_commitment.active ? badge('ONLINE', 'ATIVA') : badge('PAUSED', 'DESLIGADA');
+    $('#diagnostic-modality').innerHTML = modalities.length ? modalities.map(row => `<option value="${row.id}">${escapeHtml(row.name)} · ${escapeHtml(row.ae_title)} @ ${escapeHtml(row.host)}:${row.port}</option>`).join('') : '<option value="">Nenhuma modalidade cadastrada</option>';
+    const dicomDestinations = destinations.filter(row => row.kind === 'DICOM');
+    $('#diagnostic-destination').innerHTML = dicomDestinations.length ? dicomDestinations.map(row => `<option value="${row.id}">${escapeHtml(row.name)} · ${escapeHtml(row.ae_title)}@${escapeHtml(row.host)}:${row.port}</option>`).join('') : '<option value="">Nenhum destino DICOM</option>';
+    $('#commitments-table').innerHTML = overview.commitments.length ? overview.commitments.map(row => `<tr><td>${escapeHtml(formatUtc(row.created_at))}</td><td>${escapeHtml(row.calling_ae)}</td><td>${escapeHtml(row.source_ip)}</td><td>${row.requested_count - row.failed_count}/${row.requested_count}</td><td>${badge(row.status)}${row.delivery ? `<br><small>${escapeHtml(DIAGNOSTIC_DELIVERY[row.delivery] || row.delivery)}</small>` : ''}${row.error ? `<br><small>${escapeHtml(row.error)}</small>` : ''}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-cell">Nenhuma confirmação de armazenamento pedida ainda.</td></tr>';
+  }
+
+  async function runDiagnostic(label, request) {
+    const output = $('#diagnostic-result');
+    output.innerHTML = `${badge('SENDING', 'TESTANDO')} ${escapeHtml(label)}…`;
+    try {
+      const result = await request();
+      const ok = result.ok ?? result.echo_status === 'SUCCESS';
+      const message = result.message || (ok ? 'C-ECHO com sucesso' : `C-ECHO falhou: ${result.echo_error || ''}`);
+      output.innerHTML = `${badge(ok ? 'SUCCESS' : 'FAILED')} <strong>${escapeHtml(label)}</strong>: ${escapeHtml(message)}${result.elapsed_ms !== undefined ? ` <small>(${result.elapsed_ms} ms)</small>` : ''}`;
+    } catch (error) {
+      output.innerHTML = `${badge('FAILED')} <strong>${escapeHtml(label)}</strong>: ${escapeHtml(error.message)}`;
+    }
   }
 
   function openModal(title, fields, save) {
@@ -544,10 +587,16 @@
     $('#outbound-ae-form').addEventListener('submit', event => { event.preventDefault(); const value = new FormData(event.target).get('outbound_ae_title'); api('/api/settings/dicom', { method: 'PATCH', body: JSON.stringify({ values: { outbound_ae_title: value } }) }).then(() => { alert('AE de saída salvo. Destinos DICOM foram pausados se o valor mudou: teste o C-ECHO de novo.'); loadDicom(); }).catch(error => alert(error.message)); });
     $('#learning-enable').addEventListener('click', () => api('/api/dicom/learning', { method: 'POST', body: JSON.stringify({ hours: Number($('#learning-hours').value) }) }).then(loadModalities).catch(error => alert(error.message)));
     $('#learning-disable').addEventListener('click', () => api('/api/dicom/learning', { method: 'DELETE' }).then(loadModalities).catch(error => alert(error.message)));
-    $('#add-modality').addEventListener('click', () => openModal('Adicionar modalidade', modalityFields(), async values => { values.port = Number(values.port); await api('/api/modalities', { method: 'POST', body: JSON.stringify(values) }); await loadModalities(); }));
+    $('#add-modality').addEventListener('click', async () => { await ensureModalityCodes().catch(() => null); openModal('Adicionar modalidade', modalityFields(), async values => { values.port = Number(values.port); await api('/api/modalities', { method: 'POST', body: JSON.stringify(values) }); await loadModalities(); }); });
     $('#add-destination').addEventListener('click', () => openModal('Adicionar destino DICOM', '<label>Nome<input name="name" required></label><label>AE Title do destino<input name="ae_title" maxlength="16" required></label><label>IP / Host<input name="host" required></label><label>Porta<input name="port" type="number" value="104" min="1" max="65535" required></label><label>Prioridade<select name="priority"><option value="1">CRÍTICA</option><option value="2">ALTA</option><option value="3" selected>NORMAL</option><option value="4">BAIXA</option></select></label><label class="checkbox-label"><input name="tls_enabled" type="checkbox"> TLS habilitado</label><p class="helper">Só destinos DICOM (C-STORE) são suportados. O destino será criado PAUSADO; depois, use TESTAR C-ECHO e HABILITAR.</p>', async values => { values.kind = 'DICOM'; values.tls_enabled = values.tls_enabled === 'on'; values.port = Number(values.port); values.priority = Number(values.priority); await api('/api/destinations', { method: 'POST', body: JSON.stringify(values) }); await loadDestinations(); }));
     $('#settings-system').addEventListener('submit', event => { event.preventDefault(); const form = new FormData(event.target); api('/api/settings/system', { method: 'PATCH', body: JSON.stringify({ values: Object.fromEntries(form) }) }).then(() => alert('Configurações salvas.')).catch(error => alert(error.message)); });
     bindVpn();
+    $('#settings-commitment').addEventListener('submit', event => { event.preventDefault(); const form = event.target; api('/api/settings/dicom', { method: 'PATCH', body: JSON.stringify({ values: { storage_commitment_enabled: form.elements.storage_commitment_enabled.checked, storage_commitment_reply: form.elements.storage_commitment_reply.value } }) }).then(() => { alert('Confirmação de armazenamento salva.'); loadDiagnostics(); }).catch(error => alert(error.message)); });
+    $('#diagnostic-local-echo').addEventListener('click', () => runDiagnostic('C-ECHO local do Router', () => api('/api/diagnostics/local-echo', { method: 'POST' })));
+    $('#diagnostic-modality-echo').addEventListener('click', () => { const id = $('#diagnostic-modality').value; if (id) runDiagnostic('C-ECHO Router → modalidade', () => api(`/api/diagnostics/modalities/${id}/echo`, { method: 'POST' })); });
+    $('#diagnostic-modality-commitment').addEventListener('click', () => { const id = $('#diagnostic-modality').value; if (id) runDiagnostic('Confirmação de armazenamento em nova associação', () => api(`/api/diagnostics/modalities/${id}/commitment`, { method: 'POST' })).then(loadDiagnostics); });
+    $('#diagnostic-destination-echo').addEventListener('click', () => { const id = $('#diagnostic-destination').value; if (id) runDiagnostic('C-ECHO do destino', () => api(`/api/destinations/${id}/echo`, { method: 'POST' })); });
+    $('#diagnostic-refresh').addEventListener('click', () => loadDiagnostics().catch(error => alert(error.message)));
     $('#settings-storage').addEventListener('submit', event => { event.preventDefault(); const form = new FormData(event.target); api('/api/settings/storage', { method: 'PATCH', body: JSON.stringify({ values: { retention_hours: Number(form.get('retention_hours')), auto_delete: form.get('auto_delete') === 'on' } }) }).then(() => alert('Política de retenção salva.')).catch(error => alert(error.message)); });
     $('#change-username').addEventListener('submit', event => { event.preventDefault(); api('/api/auth/username', { method: 'PUT', body: JSON.stringify(Object.fromEntries(new FormData(event.target))) }).then(() => alert('Usuário alterado.')).catch(error => alert(error.message)); });
     $('#change-password').addEventListener('submit', event => { event.preventDefault(); api('/api/auth/change-password', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(event.target))) }).then(() => { alert('Senha alterada; entre novamente.'); location.reload(); }).catch(error => alert(error.message)); });

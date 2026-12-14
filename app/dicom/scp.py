@@ -10,10 +10,11 @@ from collections.abc import Callable
 from typing import Any
 
 from pynetdicom import AE, AllStoragePresentationContexts, VerificationPresentationContexts, evt
-from pynetdicom.sop_class import Verification
+from pynetdicom.sop_class import StorageCommitmentPushModel, Verification
 
 from app.core.logging import get_logger
 from app.dicom.access import DicomAccessControl
+from app.dicom.commitment import StorageCommitmentService
 from app.dicom.ingest import DicomIngestor, DicomValidationError
 
 LOGGER = get_logger(__name__)
@@ -40,6 +41,7 @@ class DicomScp:
         access: DicomAccessControl | None = None,
         bind_host: str = "0.0.0.0",
         accept_storage: Callable[[], bool] | None = None,
+        commitment: StorageCommitmentService | None = None,
     ) -> None:
         self.ingestor = ingestor
         self.ae_title = ae_title
@@ -50,6 +52,8 @@ class DicomScp:
         self.orthanc_store = orthanc_store
         self.access = access or DicomAccessControl(ingestor.database)
         self.accept_storage = accept_storage
+        self.commitment = commitment
+        self.commitment_active = False
         self._server: Any | None = None
         self._lock = threading.Lock()
 
@@ -68,17 +72,19 @@ class DicomScp:
                 ae.add_supported_context(context.abstract_syntax, context.transfer_syntax)
             for context in AllStoragePresentationContexts:
                 ae.add_supported_context(context.abstract_syntax, context.transfer_syntax)
-            self._server = ae.start_server(
-                (self.bind_host, self.port),
-                block=False,
-                evt_handlers=[
-                    (evt.EVT_REQUESTED, self._handle_requested),
-                    (evt.EVT_C_STORE, self._handle_store),
-                    (evt.EVT_ACCEPTED, self._handle_accepted),
-                    (evt.EVT_RELEASED, self._handle_released),
-                ],
-            )
-            LOGGER.info("dicom_scp_started", ae_title=self.ae_title, bind_host=self.bind_host, port=self.port)
+            handlers = [
+                (evt.EVT_REQUESTED, self._handle_requested),
+                (evt.EVT_C_STORE, self._handle_store),
+                (evt.EVT_ACCEPTED, self._handle_accepted),
+                (evt.EVT_RELEASED, self._handle_released),
+            ]
+            # Storage Commitment só é negociado quando habilitado; desligado, a modalidade vê o contexto recusado.
+            self.commitment_active = self.commitment is not None and self.commitment.enabled()
+            if self.commitment_active:
+                ae.add_supported_context(StorageCommitmentPushModel)
+                handlers.append((evt.EVT_N_ACTION, self._handle_action))
+            self._server = ae.start_server((self.bind_host, self.port), block=False, evt_handlers=handlers)
+            LOGGER.info("dicom_scp_started", ae_title=self.ae_title, bind_host=self.bind_host, port=self.port, storage_commitment=self.commitment_active)
 
     def stop(self) -> None:
         with self._lock:
@@ -129,6 +135,11 @@ class DicomScp:
         except Exception:
             # Se nem o RJ puder ser enviado, derruba a associação: nunca segue para a negociação.
             assoc.abort()
+
+    def _handle_action(self, event: Any) -> tuple[int, Any]:
+        if self.commitment is None:
+            return 0x0110, None
+        return self.commitment.handle_action(event)
 
     def _handle_store(self, event: Any) -> int:
         # Segunda barreira: a modalidade pode ter sido desabilitada durante a associação.

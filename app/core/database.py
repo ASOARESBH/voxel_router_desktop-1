@@ -8,7 +8,7 @@ from typing import Any, Iterator
 
 from app.config.settings import AppPaths
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -289,6 +289,23 @@ CREATE TABLE IF NOT EXISTS password_recovery_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_password_recovery_open ON password_recovery_requests(used_at, expires_at);
 INSERT OR IGNORE INTO schema_migrations(version) VALUES (6);
+
+-- v7: confirmações de armazenamento (Storage Commitment) devolvidas às modalidades, para diagnóstico.
+CREATE TABLE IF NOT EXISTS storage_commitments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    transaction_uid TEXT NOT NULL,
+    calling_ae TEXT NOT NULL,
+    source_ip TEXT NOT NULL,
+    requested_count INTEGER NOT NULL,
+    failed_count INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('PENDING','SENT','FAILED')),
+    delivery TEXT CHECK(delivery IS NULL OR delivery IN ('SAME','NEW')),
+    error TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_storage_commitments_recent ON storage_commitments(created_at);
+INSERT OR IGNORE INTO schema_migrations(version) VALUES (7);
 """
 
 # v5: resultado do último C-ECHO por destino. `echo_target` guarda a identidade testada

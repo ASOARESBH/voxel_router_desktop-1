@@ -30,6 +30,19 @@ Em Modalidades → "Últimas recusas", uma recusa de um IP já cadastrado com ou
 o equipamento precisa chamar o AE do Router (padrão `VOXEL_ROUTER`). O Router não atende worklist (MWL); a worklist
 do equipamento deve apontar para o RIS/servidor de worklist.
 
+### "Aguardando a resposta de confirmação de armazenamento" (Storage Commitment)
+
+O equipamento pede confirmação (N-ACTION, Storage Commitment Push Model) depois de enviar as imagens.
+A partir da 1.1.2 o Router responde: confirma só as SOP Instances gravadas no Router (banco + arquivo) e
+devolve as demais em `FailedSOPSequence` (0x0112). Configuração em Configurações → Confirmação de armazenamento
+(`dicom.storage_commitment_enabled`, `dicom.storage_commitment_reply` = `auto` | `same` | `new`).
+
+- `auto` (padrão): devolve o N-EVENT-REPORT na mesma associação; se a modalidade já fechou, abre nova
+  associação para o IP de origem, AE e **porta cadastrados** da modalidade (Router no papel SCP).
+- Se o histórico mostrar falha em "nova associação", confira a porta da modalidade no cadastro e use
+  Configurações → Testes → TESTAR CONFIRMAÇÃO (só negocia; não envia dado).
+- O pedido de confirmação exige a mesma autorização do C-STORE (AE + IP cadastrados).
+
 ## Orthanc indisponível
 
 Verifique primeiro `sc query "VOXEL Orthanc Service"`, o caminho de storage e espaço livre. Confirme que `orthanc.json` foi gerado pela ferramenta do Router e que o serviço HTTP continua limitado ao host local. Credenciais internas do Orthanc ficam no DPAPI; não substitua o arquivo por configuração de exemplo com usuário e senha conhecidos.

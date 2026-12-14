@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import os
 import platform
@@ -23,6 +24,9 @@ from app.config.settings import APP_VERSION
 from app.core.engine import RouterEngine
 from app.core.logging import get_logger
 from app.dicom.access import LEARNING_MAX_HOURS, normalize_ae_title, normalize_host_network
+from app.dicom.commitment import REPLY_MODES
+from app.dicom.diagnostics import c_echo, commitment_negotiation, single_host
+from app.dicom.modalities import MODALITY_CODES, is_known_modality, normalize_modality
 from app.monitoring.network import local_ipv4_addresses
 from app.queue.manager import QueueStateError
 from app.security.secrets import SecretStoreError, WindowsSecretStore
@@ -83,6 +87,12 @@ class NodePayload(BaseModel):
         # O SCP só conhece o IP de origem: o cadastro precisa ser IP ou faixa CIDR.
         return normalize_host_network(value)
 
+    @field_validator("modality")
+    @classmethod
+    def validate_modality(cls, value: str | None) -> str | None:
+        # Lista fechada é conferida no endpoint: registros antigos com texto livre continuam editáveis.
+        return normalize_modality(value)
+
 
 class LearningModePayload(BaseModel):
     hours: int = Field(ge=1, le=LEARNING_MAX_HOURS)
@@ -95,6 +105,11 @@ class RegisterAttemptPayload(BaseModel):
     modality: str | None = Field(default=None, max_length=16)
     location: str | None = Field(default=None, max_length=128)
     port: int = Field(default=104, ge=1, le=65535)
+
+    @field_validator("modality")
+    @classmethod
+    def validate_modality(cls, value: str | None) -> str | None:
+        return normalize_modality(value)
 
 
 class DestinationPayload(BaseModel):
@@ -350,7 +365,7 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
     async def patch_settings(section: str, payload: SettingsPatch, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
         allowed = {
             "system": {"equipment_name", "timezone", "language"},
-            "dicom": {"ae_title", "outbound_ae_title", "port", "association_timeout_seconds", "network_timeout_seconds", "max_associations", "study_quiet_window_seconds", "tls_enabled"},
+            "dicom": {"ae_title", "outbound_ae_title", "port", "association_timeout_seconds", "network_timeout_seconds", "max_associations", "study_quiet_window_seconds", "tls_enabled", "storage_commitment_enabled", "storage_commitment_reply"},
             "queue": {"max_concurrent_transfers", "retry_delays_seconds", "pending_alert_minutes"},
             "storage": {"retention_hours", "auto_delete", "warning_percent", "critical_percent", "emergency_percent"},
         }
@@ -365,6 +380,10 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
                         values[key] = normalize_ae_title(values[key])
                     except ValueError as exc:
                         raise HTTPException(422, f"{key}: {exc}") from exc
+            if "storage_commitment_enabled" in values and not isinstance(values["storage_commitment_enabled"], bool):
+                raise HTTPException(422, "storage_commitment_enabled: use true ou false")
+            if "storage_commitment_reply" in values and values["storage_commitment_reply"] not in REPLY_MODES:
+                raise HTTPException(422, f"storage_commitment_reply: use {', '.join(REPLY_MODES)}")
             previous = outbound_ae_title(settings)
             if "outbound_ae_title" in values and values["outbound_ae_title"] != previous:
                 # Novo Calling AE: o VOXEL precisa conhecê-lo. Pausa os destinos DICOM até novo C-ECHO.
@@ -373,6 +392,11 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
                 details = f"outbound_ae:{previous or '-'}->{values['outbound_ae_title']};destinos_pausados={paused}"
         try:
             result = settings.update(section, values)
+            scp = current_engine.scp
+            if section == "dicom" and "storage_commitment_enabled" in values and scp.running and scp.commitment_active != bool(values["storage_commitment_enabled"]):
+                # Ligar/desligar muda os contextos negociados: reinicia o SCP (associações em curso terminam).
+                scp.stop()
+                scp.start()
             auth.audit(int(user["id"]), "UPDATE_SETTINGS", "SETTINGS", section, client_ip(request), "SUCCESS", details)
             return result
         except (KeyError, ValueError) as exc:
@@ -521,9 +545,18 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
         except sqlite3.IntegrityError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, "Já existe uma modalidade com esse nome") from exc
 
+    def require_known_modality(value: str | None, current: str | None = None) -> None:
+        if not is_known_modality(value) and value != normalize_modality(current):
+            raise HTTPException(422, "Modalidade inválida: escolha um código DICOM da lista")
+
+    @app.get("/api/dicom/modality-codes")
+    async def modality_codes(_: dict[str, Any] = Depends(configured_user)) -> list[dict[str, str]]:
+        return [{"code": code, "label": label} for code, label in MODALITY_CODES.items()]
+
     @app.post("/api/modalities", status_code=status.HTTP_201_CREATED)
     async def create_modality(payload: NodePayload, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, int]:
         fields = payload.model_dump()
+        require_known_modality(fields["modality"])
         node_id = insert_node(fields)
         auth.audit(int(user["id"]), "CREATE_MODALITY", "DICOM_NODE", str(node_id), client_ip(request), "SUCCESS", node_audit(fields))
         return {"id": node_id}
@@ -533,9 +566,10 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
         fields = payload.model_dump()
         try:
             with database.transaction() as connection:
-                before = connection.execute("SELECT ae_title, host, enabled FROM dicom_nodes WHERE id = ?", (node_id,)).fetchone()
+                before = connection.execute("SELECT ae_title, host, enabled, modality FROM dicom_nodes WHERE id = ?", (node_id,)).fetchone()
                 if before is None:
                     raise HTTPException(status.HTTP_404_NOT_FOUND, "Modalidade não encontrada")
+                require_known_modality(fields["modality"], before["modality"])
                 connection.execute("UPDATE dicom_nodes SET name=?, description=?, ae_title=?, host=?, port=?, modality=?, manufacturer=?, location=?, enabled=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (*fields.values(), node_id))
         except sqlite3.IntegrityError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, "Já existe uma modalidade com esse nome") from exc
@@ -595,6 +629,7 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
             return {"id": node_id}
         if payload.name is None:
             raise HTTPException(422, "Informe o nome da modalidade")
+        require_known_modality(payload.modality)
         fields = {**payload.model_dump(exclude={"node_id"}), "ae_title": ae_title, "host": host, "enabled": True}
         node_id = insert_node(fields)
         with database.transaction() as connection:
@@ -608,6 +643,64 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
             if connection.execute("DELETE FROM dicom_access_attempts WHERE id = ?", (attempt_id,)).rowcount != 1:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, "Tentativa não encontrada")
         auth.audit(int(user["id"]), "DISCARD_DICOM_ATTEMPT", "DICOM", str(attempt_id), client_ip(request), "SUCCESS")
+
+    # --- Diagnóstico (Configurações → Testes) ---------------------------------------------------
+    def diagnostic_timeout() -> int:
+        return int(settings.get("dicom", "association_timeout_seconds", default=15))
+
+    def get_node(node_id: int) -> Any:
+        row = database.query_one("SELECT * FROM dicom_nodes WHERE id = ?", (node_id,))
+        if row is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Modalidade não encontrada")
+        return row
+
+    def audited_test(user: dict[str, Any], request: Request, action: str, entity_id: str | None, result: dict[str, Any]) -> dict[str, Any]:
+        auth.audit(int(user["id"]), action, "DIAGNOSTIC", entity_id, client_ip(request), "SUCCESS" if result["ok"] else "FAILURE", result["code"])
+        return result
+
+    @app.get("/api/diagnostics")
+    async def diagnostics_overview(_: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        scp = current_engine.scp
+        return {
+            "router_ae_title": scp.ae_title,
+            "port": scp.port,
+            "scp_running": scp.running,
+            "storage_commitment": {**current_engine.storage_commitment_config(), "active": scp.commitment_active},
+            "reply_modes": list(REPLY_MODES),
+            "commitments": scp.commitment.recent() if scp.commitment else [],
+        }
+
+    @app.post("/api/diagnostics/local-echo")
+    async def diagnostic_local_echo(request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        scp = current_engine.scp
+        if not scp.running:
+            return audited_test(user, request, "TEST_LOCAL_ECHO", None, {"ok": False, "code": "SCP_STOPPED", "message": "O SCP do Router está parado (DICOM local → INICIAR)", "elapsed_ms": 0})
+        host = "127.0.0.1" if scp.bind_host == "0.0.0.0" else scp.bind_host
+        result = await asyncio.to_thread(c_echo, scp.ae_title, host, scp.port, scp.ae_title, diagnostic_timeout())
+        return audited_test(user, request, "TEST_LOCAL_ECHO", None, result)
+
+    @app.post("/api/diagnostics/modalities/{node_id}/echo")
+    async def diagnostic_modality_echo(node_id: int, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        node = get_node(node_id)
+        try:
+            host = single_host(node["host"])
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+        result = await asyncio.to_thread(c_echo, current_engine.scp.ae_title, host, int(node["port"]), str(node["ae_title"]).strip(), diagnostic_timeout())
+        return audited_test(user, request, "TEST_MODALITY_ECHO", str(node_id), result)
+
+    @app.post("/api/diagnostics/modalities/{node_id}/commitment")
+    async def diagnostic_modality_commitment(node_id: int, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        node = get_node(node_id)
+        service = current_engine.scp.commitment
+        if service is None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Confirmação de armazenamento indisponível")
+        try:
+            host = single_host(node["host"])
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+        result = await asyncio.to_thread(commitment_negotiation, service, host, int(node["port"]), str(node["ae_title"]).strip())
+        return audited_test(user, request, "TEST_MODALITY_COMMITMENT", str(node_id), result)
 
     destination_identity = ("kind", "ae_title", "host", "port", "tls_enabled")
 

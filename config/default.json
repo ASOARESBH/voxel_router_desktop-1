@@ -1,7 +1,7 @@
 {
   "system": {
     "application_name": "VOXEL ROUTER",
-    "version": "1.1.0",
+    "version": "1.1.2",
     "router_id": "",
     "equipment_name": "",
     "timezone": "America/Sao_Paulo",
@@ -22,6 +22,8 @@
     "network_timeout_seconds": 30,
     "max_associations": 8,
     "study_quiet_window_seconds": 30,
+    "storage_commitment_enabled": true,
+    "storage_commitment_reply": "auto",
     "tls_enabled": false
   },
   "orthanc": {

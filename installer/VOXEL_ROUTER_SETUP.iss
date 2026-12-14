@@ -3,7 +3,7 @@
 ; homologados, conferidos por SHA-256 (e Authenticode no MSI) em scripts\build_windows.ps1.
 #define AppName "VOXEL Router"
 #ifndef AppVersion
-  #define AppVersion "1.1.1"
+  #define AppVersion "1.1.2"
 #endif
 #define AppPublisher "VOXEL"
 #define RouterExeName "VOXELRouter.exe"
