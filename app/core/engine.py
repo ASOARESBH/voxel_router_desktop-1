@@ -18,10 +18,13 @@ from app.non_dicom.worker import NonDicomWorker
 from app.orthanc.client import OrthancClient
 from app.queue.manager import QueueManager
 from app.security.secrets import SecretStoreError, WindowsSecretStore
+from app.transfer.link import LinkMonitor
 from app.transfer.manager import TransferManager
 from app.vpn.wireguard import WireGuardManager
 
 LOGGER = get_logger(__name__)
+# Item em SENDING sem envio em andamento neste processo há mais que isso volta a RETRY.
+STALE_SENDING_MINUTES = 10
 
 
 class RouterEngine:
@@ -66,9 +69,12 @@ class RouterEngine:
         self.transfer = TransferManager(self.database, self.settings, self.queue)
         self.non_dicom = NonDicomWorker(self.settings, self.database)
         self.vpn = WireGuardManager(self.settings)
-        self.health = HealthMonitor(self.settings, self.orthanc, self.scp, non_dicom=self.non_dicom, queue=self.queue, vpn=self.vpn)
+        self.link = LinkMonitor(self.database, self.settings, self.queue, self.transfer.dicom_connector, self.vpn)
+        self.health = HealthMonitor(self.settings, self.orthanc, self.scp, non_dicom=self.non_dicom, queue=self.queue, vpn=self.vpn, engine=self)
         self._stop = asyncio.Event()
         self._tasks: list[asyncio.Task[Any]] = []
+        self._workers: dict[str, asyncio.Task[Any]] = {}
+        self.worker_restarts: dict[str, int] = {}
 
     def initialize(self, start_scp: bool = True) -> dict[str, int]:
         """Inicialização idempotente em ordem segura, apta a recuperação após reboot."""
@@ -85,7 +91,49 @@ class RouterEngine:
     def start_background_tasks(self) -> None:
         """Inicia envio, Non-DICOM, reconciliação da fila e retenção no loop asyncio atual."""
         self._stop.clear()
-        self._tasks = [asyncio.create_task(self.transfer.run()), asyncio.create_task(self.non_dicom.run()), asyncio.create_task(self._reconcile_loop()), asyncio.create_task(self._retention_loop())]
+        # Cada rotina roda supervisionada: se cair por exceção, é registrada em Logs e reiniciada.
+        # Antes, uma exceção (ex.: banco ocupado) encerrava a rotina em silêncio e o Router parava de enviar.
+        workers = {
+            "envio": self.transfer.run,
+            "non_dicom": self.non_dicom.run,
+            "reconciliacao": self._reconcile_loop,
+            "retencao": self._retention_loop,
+            "vigia_conexao": self.link.run,
+        }
+        self._workers = {name: asyncio.create_task(self._supervise(name, factory)) for name, factory in workers.items()}
+        self._tasks = list(self._workers.values())
+
+    async def _supervise(self, name: str, factory: Any) -> None:
+        while not self._stop.is_set():
+            try:
+                await factory()
+                if self._stop.is_set():
+                    return
+                raise RuntimeError("rotina encerrou sem pedido de parada")
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                self.worker_restarts[name] = self.worker_restarts.get(name, 0) + 1
+                LOGGER.exception("engine_worker_restarted", worker=name)
+                self._record_event("ENGINE", "ERROR", "WORKER_RESTARTED", f"Rotina '{name}' falhou ({type(exc).__name__}) e foi reiniciada")
+                await asyncio.sleep(5)
+
+    def worker_status(self) -> dict[str, Any]:
+        workers = {name: {"alive": not task.done(), "restarts": self.worker_restarts.get(name, 0)} for name, task in self._workers.items()}
+        return {
+            "workers": workers,
+            "all_alive": bool(workers) and all(item["alive"] for item in workers.values()),
+            "transfer_last_loop_at": self.transfer.last_loop_at,
+            "link": self.link.snapshot(),
+            "link_last_check_at": self.link.last_check_at,
+        }
+
+    def _record_event(self, category: str, severity: str, code: str, message: str) -> None:
+        try:
+            with self.database.transaction() as connection:
+                connection.execute("INSERT INTO system_events(category, severity, code, message) VALUES (?, ?, ?, ?)", (category, severity, code, message[:500]))
+        except Exception:
+            LOGGER.exception("engine_event_record_failed")
 
     async def run(self) -> None:
         self.initialize()
@@ -101,6 +149,7 @@ class RouterEngine:
         self._stop.set()
         await self.transfer.stop()
         await self.non_dicom.stop()
+        await self.link.stop()
         for task in self._tasks:
             task.cancel()
         for task in self._tasks:
@@ -117,12 +166,20 @@ class RouterEngine:
 
     async def _reconcile_loop(self) -> None:
         while not self._stop.is_set():
-            await self.reconcile_once()
+            try:
+                await self.reconcile_once()
+                # SENDING sem worker (tarefa perdida) volta à fila sem depender de reiniciar o serviço.
+                self.queue.release_stale_sending(STALE_SENDING_MINUTES, set(self.transfer.in_flight))
+            except Exception:
+                LOGGER.exception("reconcile_failed")
             await asyncio.sleep(5)
 
     async def _retention_loop(self) -> None:
         while not self._stop.is_set():
-            self.apply_retention_policy()
+            try:
+                self.apply_retention_policy()
+            except Exception:
+                LOGGER.exception("retention_failed")
             await asyncio.sleep(3600)
 
     def storage_commitment_config(self) -> dict[str, Any]:

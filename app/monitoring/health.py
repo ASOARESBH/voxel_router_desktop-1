@@ -36,8 +36,18 @@ def storage_status(settings: Settings) -> dict[str, Any]:
 
 
 class HealthMonitor:
-    def __init__(self, settings: Settings, orthanc: OrthancClient, scp: DicomScp, non_dicom: Any | None = None, queue: QueueManager | None = None, vpn: Any | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        orthanc: OrthancClient,
+        scp: DicomScp,
+        non_dicom: Any | None = None,
+        queue: QueueManager | None = None,
+        vpn: Any | None = None,
+        engine: Any | None = None,
+    ) -> None:
         self.settings = settings
+        self.engine = engine
         self.vpn = vpn
         self.orthanc = orthanc
         self.scp = scp
@@ -48,7 +58,7 @@ class HealthMonitor:
         orthanc = await self.orthanc.health()
         storage = self.storage()
         return {
-            "router": {"status": "ONLINE"},
+            "router": self.router(),
             # OrthancHealth é obtido por requisição REST real a /system, nunca por estado simulado.
             "orthanc": {
                 "status": orthanc.status,
@@ -65,6 +75,13 @@ class HealthMonitor:
             # Túnel VOXEL VPN: estado do serviço do WireGuard e idade do último handshake.
             "vpn": await asyncio.to_thread(self.vpn.status) if self.vpn is not None else None,
         }
+
+    def router(self) -> dict[str, Any]:
+        """ONLINE só com todas as rotinas (envio, reconciliação, vigia...) vivas; antes era fixo."""
+        if self.engine is None or not getattr(self.engine, "_workers", None):
+            return {"status": "ONLINE"}
+        workers = self.engine.worker_status()
+        return {"status": "ONLINE" if workers["all_alive"] else "WARNING", **workers}
 
     def cloud(self) -> dict[str, Any]:
         """Estado do envio ao VOXEL a partir de fatos registrados (C-ECHO e envios), sem teste ativo.
@@ -97,6 +114,14 @@ class HealthMonitor:
             result.update(status="WARNING", detail="Último envio falhou depois do último sucesso")
         else:
             result.update(status="ONLINE", detail="Destino habilitado com sucesso recente")
+        # Vigia de conexão (C-ECHO periódico) tem a palavra final: queda atual vence sucesso antigo.
+        link = {item["destination_id"]: item for item in (self.engine.link.snapshot() if self.engine is not None else [])}
+        down = [link[i] for i in ids if i in link and link[i]["status"] == "DOWN"]
+        if down:
+            result.update(status="DISCONNECTED", detail=f"Sem resposta de {down[0]['name']} desde {down[0]['since']} UTC ({down[0]['error']})")
+        elif ids and all(i in link and link[i]["status"] == "UP" for i in ids):
+            result.update(status="ONLINE", detail="Destino respondendo ao C-ECHO de vigilância")
+        result["link"] = [link[i] for i in ids if i in link]
         return result
 
     def dicom_access(self) -> dict[str, Any]:

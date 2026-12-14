@@ -290,6 +290,13 @@ class WireGuardManager:
         temporary.write_text(content, encoding="utf-8", newline="\n")
         temporary.replace(self.config_path)
 
+    def ensure_running(self) -> bool:
+        """Túnel configurado e serviço parado: inicia de novo. True se precisou iniciar."""
+        if not self.installed() or not self.kit() or self._service_state() != "STOPPED":
+            return False
+        self._expect_ok([str(SC_EXE), "start", SERVICE_NAME], "Não foi possível iniciar o túnel VOXEL VPN")
+        return True
+
     def _uninstall_service(self) -> None:
         if self._service_state() == "NOT_INSTALLED":
             return

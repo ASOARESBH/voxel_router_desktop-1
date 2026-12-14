@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from pydicom import dcmread
+from pydicom.dataset import Dataset
 from pynetdicom import AE
-from pynetdicom.sop_class import Verification
+from pynetdicom.sop_class import StudyRootQueryRetrieveInformationModelFind, Verification
 
 from app.core.database import Database
 from app.core.logging import get_logger
@@ -50,6 +51,42 @@ class TransferResult:
     instances_sent: int
     remote_reference: str | None = None
     validation_reference: str | None = None
+    verify_status: str | None = None
+    verify_detail: str | None = None
+
+
+def query_study_on_destination(assoc: Any, study_instance_uid: str, expected_instances: int) -> tuple[str, str]:
+    """Confere no destino, por C-FIND (Study Root), se o estudo existe e quantas imagens tem.
+
+    Devolve (CONFIRMED | PARTIAL | NOT_FOUND | UNSUPPORTED | ERROR, detalhe em português). Nunca levanta.
+    """
+    try:
+        accepted = [context for context in assoc.accepted_contexts if context.abstract_syntax == StudyRootQueryRetrieveInformationModelFind]
+        if not accepted:
+            return "UNSUPPORTED", "O destino não aceita consulta (C-FIND) deste AE: a conferência não é possível"
+        query = Dataset()
+        query.QueryRetrieveLevel = "STUDY"
+        query.StudyInstanceUID = study_instance_uid
+        query.NumberOfStudyRelatedInstances = ""
+        found: Dataset | None = None
+        for status, identifier in assoc.send_c_find(query, StudyRootQueryRetrieveInformationModelFind):
+            if not status or "Status" not in status:
+                return "ERROR", "Sem resposta à consulta no destino"
+            code = int(status.Status)
+            if code in (0xFF00, 0xFF01):
+                found = identifier if identifier is not None else Dataset()
+            elif code != 0x0000:
+                return "ERROR", f"Consulta recusada pelo destino (0x{code:04X})"
+        if found is None:
+            return "NOT_FOUND", "O destino aceitou o envio, mas o estudo não aparece na consulta ao VOXEL"
+        count = found.get("NumberOfStudyRelatedInstances", None)
+        if count in (None, ""):
+            return "CONFIRMED", "Estudo encontrado no destino (sem contagem de imagens)"
+        if int(count) >= expected_instances:
+            return "CONFIRMED", f"Estudo encontrado no destino com {int(count)} imagem(ns)"
+        return "PARTIAL", f"Destino tem {int(count)} de {expected_instances} imagem(ns) enviadas"
+    except Exception as exc:  # conferência é diagnóstico: nunca derruba o envio
+        return "ERROR", f"Falha na consulta: {type(exc).__name__}"[:200]
 
 
 class CloudConnector(ABC):
@@ -182,6 +219,17 @@ class DicomCloudConnector(CloudConnector):
     async def disconnect(self) -> None:
         self._destination = None
 
+    async def probe(self) -> str | None:
+        """C-ECHO de vigilância: None se o destino respondeu; senão o código da falha."""
+        try:
+            await self.connect()
+            await asyncio.to_thread(self._echo)
+            return None
+        except CloudConnectorError as exc:
+            return str(exc)
+        finally:
+            await self.disconnect()
+
     def _echo(self) -> None:
         destination = self._require_destination()
         ae = self._new_ae()
@@ -202,6 +250,8 @@ class DicomCloudConnector(CloudConnector):
         ae = self._new_ae()
         for row in rows:
             ae.add_requested_context(str(row["sop_class_uid"]))
+        # Conferência após o envio: se o destino aceitar C-FIND, o estudo é consultado na mesma associação.
+        ae.add_requested_context(StudyRootQueryRetrieveInformationModelFind)
         assoc = self._associate(ae, destination)
         sent_bytes = 0
         sent_instances = 0
@@ -225,9 +275,37 @@ class DicomCloudConnector(CloudConnector):
                     raise cstore_failure(int(status.Status))
                 sent_bytes += int(row["size_bytes"])
                 sent_instances += 1
+            verify_status, verify_detail = query_study_on_destination(assoc, self._study_uid(study_id), sent_instances)
         finally:
             assoc.release()
-        return TransferResult(sent_bytes, sent_instances, remote_reference=str(destination["name"]), validation_reference="C-STORE response accepted")
+        return TransferResult(
+            sent_bytes,
+            sent_instances,
+            remote_reference=str(destination["name"]),
+            validation_reference="C-STORE response accepted",
+            verify_status=verify_status,
+            verify_detail=verify_detail,
+        )
+
+    def _study_uid(self, study_id: int) -> str:
+        row = self.database.query_one("SELECT study_instance_uid FROM studies WHERE id = ?", (study_id,))
+        return str(row["study_instance_uid"]) if row else ""
+
+    def verify_study(self, study_id: int) -> tuple[str, str]:
+        """Conferência sob demanda (pesquisa de envios): nova associação só com C-FIND."""
+        destination = self._require_destination()
+        row = self.database.query_one("SELECT COUNT(*) AS n FROM instances WHERE study_id = ?", (study_id,))
+        ae = self._new_ae()
+        ae.add_requested_context(StudyRootQueryRetrieveInformationModelFind)
+        ae.add_requested_context(Verification)
+        try:
+            assoc = self._associate(ae, destination)
+        except CloudConnectorError as exc:
+            return "ERROR", f"Sem conexão com o destino ({exc})"
+        try:
+            return query_study_on_destination(assoc, self._study_uid(study_id), int(row["n"]) if row else 0)
+        finally:
+            assoc.release()
 
     @staticmethod
     def _tls_options(destination: dict[str, Any]) -> dict[str, Any]:

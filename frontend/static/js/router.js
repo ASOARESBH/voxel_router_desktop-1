@@ -218,9 +218,27 @@
     return `<button class="secondary" data-queue-action="pause" data-id="${item.id}">PAUSAR</button>`;
   }
 
+  const VERIFY_LABELS = { CONFIRMED: ['ONLINE', 'CONFIRMADO'], PARTIAL: ['WARNING', 'INCOMPLETO'], NOT_FOUND: ['ERROR', 'NÃO ENCONTRADO'], UNSUPPORTED: ['NEUTRAL', 'SEM CONSULTA'], ERROR: ['WARNING', 'FALHA NA CONSULTA'] };
+
+  function verifyCell(item) {
+    if (!item.verify_status) return item.status === 'SENT' ? '<span class="badge neutral">SEM CONFERÊNCIA</span>' : '—';
+    const [kind, label] = VERIFY_LABELS[item.verify_status] || ['NEUTRAL', item.verify_status];
+    return `${badge(kind, label)}${item.verify_detail ? `<br><small>${escapeHtml(item.verify_detail)}</small>` : ''}`;
+  }
+
   async function loadQueue() {
-    const rows = await api('/api/queue');
-    $('#queue-table').innerHTML = rows.length ? rows.map(item => `<tr><td>${labels[item.priority]}</td><td title="${escapeHtml(item.study_instance_uid)}">${escapeHtml(item.study_instance_uid).slice(0, 24)}…</td><td>${escapeHtml(item.destination_name)}</td><td>${badge(item.status)}</td><td>${item.attempt_count}</td><td>${escapeHtml(item.next_attempt_at)}</td><td><div class="action-group">${queuePauseButton(item)}<button class="secondary" data-queue-action="retry" data-id="${item.id}">REENVIAR</button><button class="secondary" data-queue-action="cancel" data-id="${item.id}">CANCELAR</button></div></td></tr>`).join('') : '<tr><td colspan="7" class="empty-cell">A fila está vazia.</td></tr>';
+    const form = $('#queue-search');
+    const params = new URLSearchParams();
+    ['q', 'status_filter', 'verify'].forEach(key => { const value = form?.elements[key]?.value; if (value) params.set(key, value); });
+    const rows = await api(`/api/queue/search?${params}`);
+    $('#queue-table').innerHTML = rows.length ? rows.map(item => `<tr><td>${labels[item.priority]}</td><td title="${escapeHtml(item.study_instance_uid)}">${escapeHtml(item.patient_name)}<br><small>ID ${escapeHtml(item.patient_id)} · ${escapeHtml(item.modalities_in_study)} · ${item.instance_count} img</small></td><td>${escapeHtml(item.destination_name)}</td><td>${badge(item.status)}</td><td>${verifyCell(item)}</td><td>${item.attempt_count}</td><td>${item.last_error_code ? `${escapeHtml(item.last_error_code)}<br><small>${escapeHtml(item.last_error_message)}</small>` : ''}${['QUEUED', 'RETRY'].includes(item.status) ? `<br><small>Próxima: ${escapeHtml(formatUtc(item.next_attempt_at))}</small>` : ''}</td><td><div class="action-group"><button class="secondary" data-queue-details="${item.id}">DETALHES</button>${item.status === 'SENT' ? `<button class="secondary" data-queue-verify="${item.id}">VERIFICAR NO VOXEL</button>` : ''}${queuePauseButton(item)}<button class="secondary" data-queue-action="retry" data-id="${item.id}">REENVIAR</button><button class="secondary" data-queue-action="cancel" data-id="${item.id}">CANCELAR</button></div></td></tr>`).join('') : '<tr><td colspan="8" class="empty-cell">Nenhum envio encontrado.</td></tr>';
+  }
+
+  async function showQueueDetails(queueId) {
+    const history = await api(`/api/queue/${queueId}/history`);
+    const attempts = history.attempts.map(row => `<tr><td>${row.attempt_number}</td><td>${escapeHtml(formatUtc(row.started_at))}</td><td>${row.success === 1 ? badge('SUCCESS') : row.success === 0 ? badge('FAILED') : badge('SENDING', 'EM ANDAMENTO')}</td><td>${escapeHtml(row.error_code || '')}<br><small>${escapeHtml(row.error_message || '')}</small></td></tr>`).join('') || '<tr><td colspan="4" class="empty-cell">Nenhuma tentativa.</td></tr>';
+    const transfers = history.transfers.filter(row => row.status === 'SUCCESS').map(row => `<li>${escapeHtml(formatUtc(row.completed_at))}: ${row.instances_sent} imagem(ns) aceitas por ${escapeHtml(row.remote_reference || 'destino')}</li>`).join('');
+    openModal(`Envio #${queueId}`, `<div class="table-wrap"><table><thead><tr><th>#</th><th>Início</th><th>Resultado</th><th>Erro</th></tr></thead><tbody>${attempts}</tbody></table></div>${transfers ? `<p class="helper">Envios aceitos pelo destino:</p><ul>${transfers}</ul>` : ''}`, async () => {});
   }
 
   async function loadNonDicom() {
@@ -580,7 +598,14 @@
     $('#start-scp').addEventListener('click', () => api('/api/dicom/start', { method: 'POST' }).then(loadDicom).catch(error => alert(error.message)));
     $('#stop-scp').addEventListener('click', () => api('/api/dicom/stop', { method: 'POST' }).then(loadDicom).catch(error => alert(error.message)));
     $('#copy-dicom').addEventListener('click', async () => { await navigator.clipboard.writeText($('#dicom-copy').textContent); $('#copy-dicom').textContent = 'COPIADO'; setTimeout(() => $('#copy-dicom').textContent = 'COPIAR CONFIGURAÇÃO', 1200); });
-    $('#queue-table').addEventListener('click', event => { const action = event.target.dataset.queueAction; if (!action) return; api(`/api/queue/${event.target.dataset.id}/${action}`, { method: 'POST' }).then(loadQueue).catch(error => alert(error.message)); });
+    $('#queue-table').addEventListener('click', event => {
+      const data = event.target.dataset;
+      if (data.queueDetails) { showQueueDetails(data.queueDetails).catch(error => alert(error.message)); return; }
+      if (data.queueVerify) { event.target.disabled = true; event.target.textContent = 'CONSULTANDO…'; api(`/api/queue/${data.queueVerify}/verify`, { method: 'POST' }).then(loadQueue).catch(error => { alert(error.message); loadQueue(); }); return; }
+      if (!data.queueAction) return;
+      api(`/api/queue/${data.id}/${data.queueAction}`, { method: 'POST' }).then(loadQueue).catch(error => alert(error.message));
+    });
+    $('#queue-search').addEventListener('submit', event => { event.preventDefault(); loadQueue().catch(error => alert(error.message)); });
     $('#modalities-table').addEventListener('click', onModalitiesClick);
     $('#attempts-table').addEventListener('click', onModalitiesClick);
     $('#destinations-table').addEventListener('click', onDestinationsClick);

@@ -893,6 +893,46 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
     async def list_queue(_: dict[str, Any] = Depends(configured_user)) -> list[dict[str, Any]]:
         return current_engine.queue.list_items()
 
+    queue_statuses = {"QUEUED", "SENDING", "SENT", "RETRY", "PAUSED", "CANCELLED", "ERROR"}
+    verify_statuses = {"CONFIRMED", "PARTIAL", "NOT_FOUND", "UNSUPPORTED", "ERROR", "PENDING"}
+
+    @app.get("/api/queue/search")
+    async def search_queue(status_filter: str | None = None, q: str | None = None, verify: str | None = None, limit: int = 200, _: dict[str, Any] = Depends(configured_user)) -> list[dict[str, Any]]:
+        """Pesquisa de envios (status, texto e conferência no destino) para investigar o que não chegou."""
+        if status_filter and status_filter not in queue_statuses:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Status inválido")
+        if verify and verify not in verify_statuses:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Conferência inválida")
+        text = (q or "").strip()[:64] or None
+        return current_engine.queue.search(status_filter or None, text, verify or None, limit)
+
+    @app.get("/api/queue/{queue_id}/history")
+    async def queue_history(queue_id: int, _: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        try:
+            return current_engine.queue.history(queue_id)
+        except KeyError as exc:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Item de fila não encontrado") from exc
+
+    @app.post("/api/queue/{queue_id}/verify")
+    async def queue_verify(queue_id: int, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        """Consulta o destino (C-FIND) para saber se o estudo enviado está lá."""
+        row = database.query_one("SELECT q.id, q.study_id, q.destination_id, d.kind FROM queue q JOIN destinations d ON d.id = q.destination_id WHERE q.id = ?", (queue_id,))
+        if row is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Item de fila não encontrado")
+        if row["kind"] != "DICOM":
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Conferência disponível só para destinos DICOM")
+        connector = current_engine.transfer.dicom_connector(int(row["destination_id"]))
+        try:
+            await connector.connect()
+            verify_status, detail = await asyncio.to_thread(connector.verify_study, int(row["study_id"]))
+        except CloudConnectorError as exc:
+            verify_status, detail = "ERROR", f"Destino indisponível para consulta ({exc})"
+        finally:
+            await connector.disconnect()
+        current_engine.queue.set_verification(queue_id, verify_status, detail)
+        auth.audit(int(user["id"]), "VERIFY_QUEUE", "QUEUE", str(queue_id), client_ip(request), "SUCCESS" if verify_status == "CONFIRMED" else "FAILURE", verify_status)
+        return {"verify_status": verify_status, "verify_detail": detail}
+
     def queue_transition(queue_id: int, action: str, transition: Any, request: Request, user: dict[str, Any]) -> None:
         try:
             transition(queue_id)

@@ -8,7 +8,7 @@ from typing import Any, Iterator
 
 from app.config.settings import AppPaths
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -337,6 +337,29 @@ def _migrate_destination_echo(connection: sqlite3.Connection) -> None:
         raise
 
 
+# v8: conferência do estudo no destino depois do envio (C-FIND do StudyInstanceUID).
+QUEUE_VERIFY_COLUMNS = {
+    "verify_status": "TEXT CHECK(verify_status IS NULL OR verify_status IN ('CONFIRMED', 'PARTIAL', 'NOT_FOUND', 'UNSUPPORTED', 'ERROR'))",
+    "verify_detail": "TEXT",
+    "verified_at": "TEXT",
+}
+
+
+def _migrate_queue_verify(connection: sqlite3.Connection) -> None:
+    """Migration idempotente v8."""
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(queue)")}
+    missing = [name for name in QUEUE_VERIFY_COLUMNS if name not in existing]
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        for name in missing:
+            connection.execute(f"ALTER TABLE queue ADD COLUMN {name} {QUEUE_VERIFY_COLUMNS[name]}")
+        connection.execute("INSERT OR IGNORE INTO schema_migrations(version) VALUES (8)")
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+
+
 class Database:
     def __init__(self, paths: AppPaths | None = None) -> None:
         self.paths = paths or AppPaths.from_environment()
@@ -356,6 +379,7 @@ class Database:
         with self.connect() as connection:
             connection.executescript(SCHEMA)
             _migrate_destination_echo(connection)
+            _migrate_queue_verify(connection)
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:

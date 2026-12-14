@@ -43,6 +43,23 @@ devolve as demais em `FailedSOPSequence` (0x0112). Configuração em Configuraç
   Configurações → Testes → TESTAR CONFIRMAÇÃO (só negocia; não envia dado).
 - O pedido de confirmação exige a mesma autorização do C-STORE (AE + IP cadastrados).
 
+### Router parou de enviar depois de ficar ocioso / "enviado" que não chega ao VOXEL
+
+A partir da 1.1.3:
+- **Rotinas supervisionadas:** envio, reconciliação, retenção, Non-DICOM e vigia de conexão são reiniciadas
+  se falharem (evento `ENGINE/WORKER_RESTARTED` em Logs; o dashboard mostra o Router em atenção). Itens presos
+  em SENDING sem envio em andamento voltam a RETRY em 10 min (`STALE_SENDING`), sem reiniciar o serviço.
+- **Vigia de conexão:** C-ECHO a cada `queue.link_check_seconds` (60 s) aos destinos habilitados. Mantém tráfego
+  no túnel, registra `LINK_DOWN`/`LINK_UP` e, ao voltar, libera na hora os envios em RETRY. Se o serviço do túnel
+  `WireGuardTunnel$VOXELVPN` estiver parado com kit aplicado, é iniciado de novo (`VPN_RESTARTED`).
+- **Sem suspensão:** enquanto o serviço roda, o Windows não suspende por inatividade (`system.prevent_sleep`).
+  Fechar a tampa ou suspender manualmente ainda suspende; desative a economia de energia da placa de rede.
+- **Conferência no VOXEL:** depois do C-STORE, o Router consulta o estudo no destino (C-FIND, mesma associação).
+  `NOT_FOUND`/`PARTIAL` = o destino aceitou, mas o estudo não aparece ou está incompleto: problema do lado da
+  célula/VOXEL PACS (ex.: regra de restrição de recebimento, falha de ingestão). `UNSUPPORTED` = a célula não
+  permite C-FIND para o AE de saída do Router (liberar `AllowFind` para esse AE na célula). Pesquisa em
+  Fila de transmissão (texto, status, conferência), com DETALHES de cada tentativa e VERIFICAR NO VOXEL.
+
 ## Orthanc indisponível
 
 Verifique primeiro `sc query "VOXEL Orthanc Service"`, o caminho de storage e espaço livre. Confirme que `orthanc.json` foi gerado pela ferramenta do Router e que o serviço HTTP continua limitado ao host local. Credenciais internas do Orthanc ficam no DPAPI; não substitua o arquivo por configuração de exemplo com usuário e senha conhecidos.

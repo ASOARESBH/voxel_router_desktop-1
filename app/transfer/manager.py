@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Callable
 
 from app.cloud.connectors import CloudConnector, CloudConnectorError, DicomCloudConnector, UnavailableCloudConnector, outbound_ae_title
@@ -23,14 +24,25 @@ class TransferManager:
         self._stop_event = asyncio.Event()
         self._semaphore = asyncio.Semaphore(int(settings.get("queue", "max_concurrent_transfers", default=2)))
         self._tasks: set[asyncio.Task[None]] = set()
+        # Itens com envio em andamento neste processo: o vigia de SENDING travado nunca os toca.
+        self.in_flight: set[int] = set()
+        self.last_loop_at: float | None = None
 
     async def run(self, poll_interval_seconds: float = 1.0) -> None:
         self._stop_event.clear()
         while not self._stop_event.is_set():
-            item = self.queue.claim_next()
+            self.last_loop_at = time.time()
+            try:
+                item = self.queue.claim_next()
+            except Exception:
+                # Ex.: banco ocupado. Antes, uma exceção aqui encerrava o laço e nada mais era enviado.
+                LOGGER.exception("transfer_claim_failed")
+                await asyncio.sleep(max(poll_interval_seconds, 5))
+                continue
             if item is None:
                 await asyncio.sleep(poll_interval_seconds)
                 continue
+            self.in_flight.add(item.id)
             task = asyncio.create_task(self._process(item))
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
@@ -45,6 +57,7 @@ class TransferManager:
         item = self.queue.claim_next()
         if item is None:
             return False
+        self.in_flight.add(item.id)
         await self._process(item)
         return True
 
@@ -55,7 +68,15 @@ class TransferManager:
                 await connector.connect()
                 await connector.authenticate()
                 result = await connector.send_study(item.study_id)
-                self.queue.complete(item, result.bytes_sent, result.instances_sent, result.remote_reference, result.validation_reference)
+                self.queue.complete(
+                    item,
+                    result.bytes_sent,
+                    result.instances_sent,
+                    result.remote_reference,
+                    result.validation_reference,
+                    result.verify_status,
+                    result.verify_detail,
+                )
             except CloudConnectorError as exc:
                 if exc.permanent:
                     message = "Envio rejeitado de forma definitiva; requer ação do operador antes de reenviar."
@@ -65,8 +86,13 @@ class TransferManager:
             except Exception:
                 # Falha não classificada: nunca descarta o estudo; continua em RETRY.
                 LOGGER.exception("transfer_unexpected_failure", queue_id=item.id)
-                self.queue.fail(item, "TRANSFER_UNEXPECTED", "Falha inesperada na transmissão; o estudo será reenviado automaticamente.")
+                try:
+                    self.queue.fail(item, "TRANSFER_UNEXPECTED", "Falha inesperada na transmissão; o estudo será reenviado automaticamente.")
+                except Exception:
+                    # Nem a falha pôde ser gravada: o vigia de SENDING devolve o item à fila.
+                    LOGGER.exception("transfer_fail_record_failed", queue_id=item.id)
             finally:
+                self.in_flight.discard(item.id)
                 try:
                     await connector.disconnect()
                 except Exception:

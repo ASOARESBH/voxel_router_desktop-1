@@ -17,10 +17,36 @@ SERVICE_NAME = "VOXELRouter"
 SERVICE_DISPLAY_NAME = "VOXEL Router"
 
 
+# SetThreadExecutionState: ES_CONTINUOUS | ES_SYSTEM_REQUIRED.
+_KEEP_AWAKE_FLAGS = 0x80000000 | 0x00000001
+_RELEASE_AWAKE_FLAGS = 0x80000000
+
+
+def keep_system_awake(enabled: bool) -> bool:
+    """Impede a suspensão por inatividade enquanto o serviço roda (Windows; vale para a thread que chama).
+
+    Com o equipamento ocioso, o Windows suspendia a máquina: o túnel caía e nada era enviado nem recebido.
+    Não muda o plano de energia: ao parar o serviço, o comportamento normal volta. Fechar a tampa ou
+    suspender manualmente continua suspendendo.
+    """
+    if platform.system() != "Windows":
+        return False
+    try:
+        import ctypes
+
+        flags = _KEEP_AWAKE_FLAGS if enabled else _RELEASE_AWAKE_FLAGS
+        return bool(ctypes.windll.kernel32.SetThreadExecutionState(flags))  # type: ignore[attr-defined]
+    except Exception:
+        LOGGER.warning("keep_awake_unavailable")
+        return False
+
+
 async def _run_router_service(stop_event: threading.Event) -> None:
     """Executa a API local e sua Engine no único processo de serviço do Router."""
     settings = Settings()
     configure_logging(settings.paths)
+    awake = keep_system_awake(bool(settings.get("system", "prevent_sleep", default=True)))
+    LOGGER.info("router_service_starting", prevent_sleep=awake)
     server = uvicorn.Server(
         uvicorn.Config(
             create_app(start_engine=True),
@@ -37,6 +63,8 @@ async def _run_router_service(stop_event: threading.Event) -> None:
     finally:
         server.should_exit = True
         await task
+        if awake:
+            keep_system_awake(False)
 
 
 def run() -> None:
