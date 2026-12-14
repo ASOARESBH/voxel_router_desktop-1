@@ -288,3 +288,62 @@ def test_access_api_learning_register_and_audit(settings, database):
         update_audit = database.query_one("SELECT details FROM audit_logs WHERE action = 'UPDATE_MODALITY'")["details"]
         assert "enabled=1" in update_audit and "enabled=0" in update_audit
         assert "origem=aprendizado" in database.query_one("SELECT details FROM audit_logs WHERE action = 'CREATE_MODALITY'")["details"]
+
+
+def test_station_ae_registered_but_store_uses_other_calling_ae(database, scp):
+    """Caso real (DRX): cadastrado como OEM_Station, o envio sai como OEM_StoreSCU. C-ECHO passa, C-STORE não."""
+    access = DicomAccessControl(database)
+    access.enable_learning(1)
+    node_id = add_node(database, "OEM_Station", "127.0.0.1")
+
+    assoc = echo(scp.port, "OEM_StoreSCU")
+    assert assoc.is_established and assoc.send_c_echo().Status == 0x0000
+    assoc.release()
+    stored, _ = store(scp.port, "OEM_StoreSCU")
+    assert stored.is_rejected
+
+    attempts = {row["reason"]: row for row in access.list_attempts()}
+    for reason in ("ECHO_ONLY", "UNKNOWN_NODE"):
+        assert attempts[reason]["ip_registered_as"] == [{"id": node_id, "name": "OEM_Station-127.0.0.1", "ae_title": "OEM_Station", "enabled": True}]
+
+
+def test_attempt_from_unregistered_ip_has_no_registered_hint(database):
+    access = DicomAccessControl(database)
+    add_node(database, "CT_SALA1", "10.0.0.5")
+    access.record_attempt("CT_NOVO", ROUTER_AE, "10.0.0.6", "UNKNOWN_NODE")
+
+    assert access.list_attempts()[0]["ip_registered_as"] == []
+
+
+def test_register_attempt_can_fix_ae_of_existing_modality(settings, database):
+    settings.update("orthanc", {"enabled": False})
+    engine = RouterEngine(settings, database)
+    with TestClient(create_app(engine, start_engine=False)) as client:
+        login(client)
+        node_id = add_node(database, "OEM_Station", "172.20.22.66")
+        other_id = add_node(database, "US1", "172.20.20.236")
+        access = engine.scp.access
+        access.record_attempt("OEM_StoreSCU", engine.scp.ae_title, "172.20.22.66", "UNKNOWN_NODE")
+        access.record_attempt("OEM_StoreSCU", engine.scp.ae_title, "172.20.22.66", "ECHO_ONLY")
+        access.record_attempt("OEM_WorklistSCU", "WORKLIST", "172.20.22.66", "CALLED_AE")
+        body = client.get("/api/dicom/access").json()
+        assert body["router_ae_title"] == engine.scp.ae_title
+        by_reason = {row["reason"]: row for row in body["attempts"]}
+
+        # Called AE errado: cadastrar a origem não resolveria; a API recusa com orientação.
+        called = client.post(f"/api/dicom/attempts/{by_reason['CALLED_AE']['id']}/register", json={"name": "Worklist"})
+        assert called.status_code == 400 and engine.scp.ae_title in called.json()["detail"]
+        # Modalidade de outro IP não pode receber o AE da tentativa.
+        assert client.post(f"/api/dicom/attempts/{by_reason['UNKNOWN_NODE']['id']}/register", json={"node_id": other_id}).status_code == 400
+        assert client.post(f"/api/dicom/attempts/{by_reason['UNKNOWN_NODE']['id']}/register", json={}).status_code == 422
+        assert not access.is_allowed("OEM_StoreSCU", "172.20.22.66")
+
+        response = client.post(f"/api/dicom/attempts/{by_reason['UNKNOWN_NODE']['id']}/register", json={"node_id": node_id})
+        assert response.status_code == 201 and response.json() == {"id": node_id}
+        assert access.is_allowed("OEM_StoreSCU", "172.20.22.66")
+        assert not access.is_allowed("OEM_Station", "172.20.22.66")
+        assert int(database.query_one("SELECT COUNT(*) AS n FROM dicom_nodes")["n"]) == 2
+        remaining = [(row["calling_ae"], row["reason"]) for row in client.get("/api/dicom/access").json()["attempts"]]
+        assert remaining == [("OEM_WorklistSCU", "CALLED_AE")]
+        details = database.query_one("SELECT details FROM audit_logs WHERE action = 'UPDATE_MODALITY'")["details"]
+        assert "origem=aprendizado" in details and "ae=OEM_Station" in details and "ae=OEM_StoreSCU" in details

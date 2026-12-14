@@ -251,7 +251,26 @@
     $('#outbound-ae-form').elements.outbound_ae_title.value = config.outbound_ae_title || '';
   }
 
-  const attemptReasons = { UNKNOWN_NODE: 'Não cadastrada', ECHO_ONLY: 'Só C-ECHO', CALLED_AE: 'Called AE incorreto' };
+  const attemptReasons = { UNKNOWN_NODE: 'Envio recusado: não cadastrada', ECHO_ONLY: 'C-ECHO respondido (origem não cadastrada)', CALLED_AE: 'Called AE incorreto' };
+
+  // Explica a tentativa: AE diferente do cadastrado para o mesmo IP, ou Called AE que não é o do Router.
+  function attemptHint(row, routerAe) {
+    if (row.reason === 'CALLED_AE') {
+      const worklist = /worklist|mwl/i.test(`${row.called_ae} ${row.calling_ae}`) ? ' O Router não atende worklist (MWL): aponte a worklist do equipamento para o RIS/servidor de worklist.' : '';
+      return `O equipamento chamou "${row.called_ae}". Para enviar exames, configure o destino com AE ${routerAe || 'do Router'}.${worklist}`;
+    }
+    const nodes = row.ip_registered_as || [];
+    if (!nodes.length) return '';
+    return nodes.map(node => `Este IP está cadastrado em ${node.name} com AE "${node.ae_title}"${node.enabled ? '' : ' (desabilitada)'}, mas o equipamento chamou como "${row.calling_ae}".`).join(' ');
+  }
+
+  function attemptActions(row) {
+    const discard = `<button class="secondary" data-attempt-discard="${row.id}">DESCARTAR</button>`;
+    if (row.reason === 'CALLED_AE') return discard;
+    const fixes = (row.ip_registered_as || []).map(node => `<button class="primary" data-attempt-fix="${row.id}" data-node-id="${node.id}" data-node-name="${escapeHtml(node.name)}" data-ae="${escapeHtml(row.calling_ae)}">USAR ESTE AE EM ${escapeHtml(node.name)}</button>`).join('');
+    const register = `<button class="${fixes ? 'secondary' : 'primary'}" data-attempt-register="${row.id}" data-ae="${escapeHtml(row.calling_ae)}" data-ip="${escapeHtml(row.source_ip)}">CADASTRAR${fixes ? ' NOVA' : ''}</button>`;
+    return fixes + register + discard;
+  }
 
   async function loadModalities() {
     const [rows, access] = await Promise.all([api('/api/modalities'), api('/api/dicom/access')]);
@@ -261,7 +280,7 @@
     const until = access.learning_mode_until;
     $('#learning-status').textContent = until ? `LIGADO ATÉ ${formatUtc(until)}` : 'DESLIGADO';
     $('#learning-status').className = `badge ${until ? 'warning' : 'neutral'}`;
-    $('#attempts-table').innerHTML = access.attempts.length ? access.attempts.map(row => `<tr><td>${escapeHtml(row.calling_ae)}</td><td>${escapeHtml(row.source_ip)}</td><td>${escapeHtml(row.called_ae)}</td><td>${escapeHtml(attemptReasons[row.reason] || row.reason)}</td><td>${row.attempt_count}</td><td>${escapeHtml(formatUtc(row.last_seen_at))}</td><td><div class="action-group"><button class="primary" data-attempt-register="${row.id}" data-ae="${escapeHtml(row.calling_ae)}" data-ip="${escapeHtml(row.source_ip)}">CADASTRAR</button><button class="secondary" data-attempt-discard="${row.id}">DESCARTAR</button></div></td></tr>`).join('') : `<tr><td colspan="7" class="empty-cell">${until ? 'Aguardando tentativas de envio. Peça para a modalidade enviar um exame de teste.' : 'Nenhuma recusa registrada.'}</td></tr>`;
+    $('#attempts-table').innerHTML = access.attempts.length ? access.attempts.map(row => `<tr><td>${escapeHtml(row.calling_ae)}</td><td>${escapeHtml(row.source_ip)}</td><td>${escapeHtml(row.called_ae)}</td><td>${escapeHtml(attemptReasons[row.reason] || row.reason)}${attemptHint(row, access.router_ae_title) ? `<br><small>${escapeHtml(attemptHint(row, access.router_ae_title))}</small>` : ''}</td><td>${row.attempt_count}</td><td>${escapeHtml(formatUtc(row.last_seen_at))}</td><td><div class="action-group">${attemptActions(row)}</div></td></tr>`).join('') : `<tr><td colspan="7" class="empty-cell">${until ? 'Aguardando tentativas de envio. Peça para a modalidade enviar um exame de teste.' : 'Nenhuma recusa registrada.'}</td></tr>`;
   }
 
   // Campos do cadastro/edição de modalidade; `row` preenche os valores atuais na edição.
@@ -292,6 +311,9 @@
         await api(`/api/modalities/${data.nodeDelete}`, { method: 'DELETE' });
       } else if (data.attemptDiscard) {
         await api(`/api/dicom/attempts/${data.attemptDiscard}`, { method: 'DELETE' });
+      } else if (data.attemptFix) {
+        if (!confirm(`Trocar o AE Title de ${data.nodeName} para "${data.ae}"? A partir daí, só esse AE (com o IP cadastrado) poderá enviar exames por essa modalidade.`)) return;
+        await api(`/api/dicom/attempts/${data.attemptFix}/register`, { method: 'POST', body: JSON.stringify({ node_id: Number(data.nodeId) }) });
       } else if (data.attemptRegister) {
         openModal(`Cadastrar ${data.ae} (${data.ip})`, '<p>A modalidade passará a poder enviar exames a partir deste IP.</p><label>Nome<input name="name" required></label><label>Modalidade<input name="modality" placeholder="CT"></label><label>Localização<input name="location"></label>', async values => {
           await api(`/api/dicom/attempts/${data.attemptRegister}/register`, { method: 'POST', body: JSON.stringify(values) });

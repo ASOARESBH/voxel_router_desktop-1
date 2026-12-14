@@ -18,6 +18,18 @@ Confirme se a modalidade usa o AE Title local correto, padrão `VOXEL_ROUTER`, e
 
 Se a associação chega, mas C-STORE falha, revise o código de retorno DICOM e os logs das categorias `DICOM` e `ORTHANC`. UIDs inválidos, arquivo corrompido ou Orthanc indisponível devem impedir a confirmação indevida. Preserve o objeto original e não altere sua codificação manualmente.
 
+### Modalidade cadastrada, C-ECHO funciona, mas o envio é recusado
+
+O C-ECHO é respondido para qualquer origem (diagnóstico); só o C-STORE exige modalidade habilitada com o
+**Calling AE** e o IP cadastrados. Muitos equipamentos usam AEs diferentes por serviço (ex.: estação
+`OEM_Station`, envio `OEM_StoreSCU`, worklist `OEM_WorklistSCU`). O AE a cadastrar é o do **envio**.
+
+Em Modalidades → "Últimas recusas", uma recusa de um IP já cadastrado com outro AE mostra
+"Este IP está cadastrado em X com AE ...": use **USAR ESTE AE EM X** para corrigir o cadastro (auditado como
+`UPDATE_MODALITY`, `origem=aprendizado`). Recusas com "Called AE incorreto" não se resolvem cadastrando a origem:
+o equipamento precisa chamar o AE do Router (padrão `VOXEL_ROUTER`). O Router não atende worklist (MWL); a worklist
+do equipamento deve apontar para o RIS/servidor de worklist.
+
 ## Orthanc indisponível
 
 Verifique primeiro `sc query "VOXEL Orthanc Service"`, o caminho de storage e espaço livre. Confirme que `orthanc.json` foi gerado pela ferramenta do Router e que o serviço HTTP continua limitado ao host local. Credenciais internas do Orthanc ficam no DPAPI; não substitua o arquivo por configuração de exemplo com usuário e senha conhecidos.

@@ -89,7 +89,9 @@ class LearningModePayload(BaseModel):
 
 
 class RegisterAttemptPayload(BaseModel):
-    name: str = Field(min_length=2, max_length=128)
+    # Com node_id, a tentativa corrige o AE de uma modalidade já cadastrada para o mesmo IP (name é ignorado).
+    node_id: int | None = Field(default=None, ge=1)
+    name: str | None = Field(default=None, min_length=2, max_length=128)
     modality: str | None = Field(default=None, max_length=16)
     location: str | None = Field(default=None, max_length=128)
     port: int = Field(default=104, ge=1, le=65535)
@@ -551,7 +553,7 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
     @app.get("/api/dicom/access")
     async def dicom_access(_: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
         access = current_engine.scp.access
-        return {"nodes": access.node_counts(), "learning_mode_until": access.learning_until(), "learning_max_hours": LEARNING_MAX_HOURS, "attempts": access.list_attempts()}
+        return {"nodes": access.node_counts(), "learning_mode_until": access.learning_until(), "learning_max_hours": LEARNING_MAX_HOURS, "router_ae_title": current_engine.scp.ae_title, "attempts": access.list_attempts()}
 
     @app.post("/api/dicom/learning")
     async def enable_learning(payload: LearningModePayload, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, str]:
@@ -567,13 +569,33 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
     @app.post("/api/dicom/attempts/{attempt_id}/register", status_code=status.HTTP_201_CREATED)
     async def register_attempt(attempt_id: int, payload: RegisterAttemptPayload, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, int]:
         """Cadastro com um clique a partir de uma tentativa registrada; é sempre ação explícita do operador."""
-        attempt = database.query_one("SELECT calling_ae, source_ip FROM dicom_access_attempts WHERE id = ?", (attempt_id,))
+        attempt = database.query_one("SELECT calling_ae, called_ae, source_ip, reason FROM dicom_access_attempts WHERE id = ?", (attempt_id,))
         if attempt is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Tentativa não encontrada")
+        if attempt["reason"] == "CALLED_AE":
+            # Cadastrar a origem não resolve: o equipamento chamou outro AE (ex.: WORKLIST), não o do Router.
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"O equipamento chamou o AE '{attempt['called_ae']}'. Configure no equipamento o AE de destino do Router ({current_engine.scp.ae_title}); cadastrar a origem não resolve.")
         try:
-            fields = {**payload.model_dump(), "ae_title": normalize_ae_title(attempt["calling_ae"]), "host": normalize_host_network(attempt["source_ip"]), "enabled": True}
+            ae_title = normalize_ae_title(attempt["calling_ae"])
+            host = normalize_host_network(attempt["source_ip"])
         except ValueError as exc:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+        if payload.node_id is not None:
+            node_id = payload.node_id
+            with database.transaction() as connection:
+                before = connection.execute("SELECT ae_title, host, enabled FROM dicom_nodes WHERE id = ?", (node_id,)).fetchone()
+                if before is None:
+                    raise HTTPException(status.HTTP_404_NOT_FOUND, "Modalidade não encontrada")
+                if node_id not in {node["id"] for node in current_engine.scp.access.nodes_for_ip(attempt["source_ip"])}:
+                    raise HTTPException(status.HTTP_400_BAD_REQUEST, "O IP da tentativa não pertence ao IP/CIDR dessa modalidade")
+                connection.execute("UPDATE dicom_nodes SET ae_title = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (ae_title, node_id))
+                connection.execute("DELETE FROM dicom_access_attempts WHERE calling_ae = ? AND source_ip = ?", (attempt["calling_ae"], attempt["source_ip"]))
+            after = {"ae_title": ae_title, "host": before["host"], "enabled": before["enabled"]}
+            auth.audit(int(user["id"]), "UPDATE_MODALITY", "DICOM_NODE", str(node_id), client_ip(request), "SUCCESS", f"origem=aprendizado;antes:{node_audit(before)} depois:{node_audit(after)}")
+            return {"id": node_id}
+        if payload.name is None:
+            raise HTTPException(422, "Informe o nome da modalidade")
+        fields = {**payload.model_dump(exclude={"node_id"}), "ae_title": ae_title, "host": host, "enabled": True}
         node_id = insert_node(fields)
         with database.transaction() as connection:
             connection.execute("DELETE FROM dicom_access_attempts WHERE calling_ae = ? AND source_ip = ?", (attempt["calling_ae"], attempt["source_ip"]))

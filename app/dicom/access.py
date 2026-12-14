@@ -135,6 +135,35 @@ class DicomAccessControl:
             )
         return True
 
+    def nodes_for_ip(self, source_ip: str) -> list[dict[str, Any]]:
+        """Modalidades cujo IP/CIDR cadastrado contém o IP de origem (habilitadas ou não)."""
+        address = _source_address(source_ip)
+        if address is None:
+            return []
+        matches = []
+        for row in self.database.query_all("SELECT id, name, ae_title, host, enabled FROM dicom_nodes ORDER BY name"):
+            try:
+                if address in ipaddress.ip_network(str(row["host"]).strip(), strict=False):
+                    matches.append(dict(row))
+            except ValueError:
+                continue
+        return matches
+
     def list_attempts(self) -> list[dict[str, Any]]:
+        """Tentativas mais recentes; cada uma traz as modalidades já cadastradas para o mesmo IP com outro AE.
+
+        É o caso mais comum de "cadastrei e não envia": o equipamento usa no envio (Storage SCU) um
+        Calling AE diferente do AE da estação que foi cadastrado.
+        """
         rows = self.database.query_all("SELECT * FROM dicom_access_attempts ORDER BY last_seen_at DESC, id DESC LIMIT ?", (MAX_RECORDED_ATTEMPTS,))
-        return [dict(row) for row in rows]
+        attempts = []
+        for row in rows:
+            attempt = dict(row)
+            calling_ae = str(attempt["calling_ae"]).strip()
+            attempt["ip_registered_as"] = [
+                {"id": node["id"], "name": node["name"], "ae_title": node["ae_title"], "enabled": bool(node["enabled"])}
+                for node in self.nodes_for_ip(attempt["source_ip"])
+                if str(node["ae_title"]).strip() != calling_ae
+            ]
+            attempts.append(attempt)
+        return attempts
