@@ -1,0 +1,1253 @@
+﻿**********************
+Início da transcrição do Windows PowerShell
+Hora de início: 20261121211154
+Nome de Usuário: SERVER-DELL\dedec
+Executar como Usuário: SERVER-DELL\dedec
+Nome da Configuração: 
+Computador: SERVER-DELL (Microsoft Windows NT 10.0.19045.0)
+Aplicativo Host: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File .\scripts\build_local_test.ps1 -Yes
+ID do Processo: 2964
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+==> Pré-requisitos
+3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+Inno Setup: C:\Program Files (x86)\Inno Setup 6\ISCC.exe
+Branch: feature/router-fases-5-8 @ 5764b8b
+
+==> Baixar Orthanc 1.13.0 (oficial, orthanc.uclouvain.be)
+Já existe; reaproveitado.
+
+==> Baixar WireGuard for Windows 1.1 (MSI oficial, download.wireguard.com)
+Já existe; reaproveitado.
+MSI assinado por: CN=WireGuard LLC, O=WireGuard LLC, S=Colorado, C=US, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Ohio, OID.1.3.6.1.4.1.311.60.2.1.3=US, SERIALNUMBER=4227913
+
+==> SHA-256 dos componentes (registre na homologação)
+Homologação local 2026-11-21T21:11:57
+Orthanc.exe 1.13.0  SHA256 2D507DF95DCABB479D3931992F5A2607CDE105DBE38B4562F43653E7CE10C424  (orthanc.uclouvain.be/downloads/windows-64/orthanc/1.13.0/)
+wireguard-amd64-1.1.msi  SHA256 6DAA5D37A9E2950DFB8C48B95AB8E562CB2BAD1C785D020F38F97BEA4C6A5566  (download.wireguard.com/windows-client/)  assinado: CN=WireGuard LLC, O=WireGuard LLC, S=Colorado, C=US, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Ohio, OID.1.3.6.1.4.1.311.60.2.1.3=US, SERIALNUMBER=4227913
+
+==> Testes no Windows (pytest + ruff)
+  C:\Users\dedec\AppData\Local\Temp\pip-build-env-p11zmfb4\overlay\Lib\site-packages\setuptools\command\editable_wheel.py:354: BuildBackendWarning: Editable installation.
+  !!
+
+          ********************************************************************************
+          Please be careful with folders in your working directory with the same
+          name as your package as they may take precedence during imports.
+          ********************************************************************************
+
+  !!
+    with strategy, WheelFile(wheel_path, "w") as wheel_obj:
+All checks passed!
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+...................................................s....                 [100%]
+============================== warnings summary ===============================
+.venv-test\Lib\site-packages\fastapi\testclient.py:1
+  C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-test\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_vpn.py::test_api_applies_kit_and_creates_paused_voxel_destination
+  C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-test\Lib\site-packages\fastapi\routing.py:381: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_vpn.py:241: DPAPI no Windows
+199 passed, 1 skipped, 2 warnings in 84.84s (0:01:24)
+
+==> Gerar instalador
+Versão 1.1.0 · commit 5764b8b8f469
+Orthanc.exe SHA-256 OK: 2D507DF95DCABB479D3931992F5A2607CDE105DBE38B4562F43653E7CE10C424
+WireGuard MSI SHA-256 OK: 6DAA5D37A9E2950DFB8C48B95AB8E562CB2BAD1C785D020F38F97BEA4C6A5566
+WireGuard MSI assinado por: CN=WireGuard LLC, O=WireGuard LLC, S=Colorado, C=US, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Ohio, OID.1.3.6.1.4.1.311.60.2.1.3=US, SERIALNUMBER=4227913
+==> Atualizar pip
+Requirement already satisfied: pip in .\.venv-build\Lib\site-packages (26.3)
+==> Instalar dependências (constraints exatas)
+Processing .\.
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: pyinstaller in .\.venv-build\Lib\site-packages (6.22.3)
+Requirement already satisfied: pillow in .\.venv-build\Lib\site-packages (13.0.0)
+Requirement already satisfied: fastapi<1.0,>=0.115 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (0.165.0)
+Requirement already satisfied: uvicorn<1.0,>=0.30 in .\.venv-build\Lib\site-packages (from uvicorn[standard]<1.0,>=0.30->voxel-router-desktop==1.1.0) (0.54.0)
+Requirement already satisfied: pydantic<3.0,>=2.8 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (2.14.3)
+Requirement already satisfied: pydicom<4.0,>=3.0 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (3.0.2)
+Requirement already satisfied: pynetdicom<4.0,>=3.0 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (3.0.4)
+Requirement already satisfied: httpx<1.0,>=0.27 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (0.28.1)
+Requirement already satisfied: argon2-cffi<24.0,>=23.1 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (23.1.0)
+Requirement already satisfied: cryptography<45.0,>=43.0 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (44.0.3)
+Requirement already satisfied: defusedxml<1.0,>=0.7 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (0.7.1)
+Requirement already satisfied: psutil<7.0,>=6.0 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (6.1.1)
+Requirement already satisfied: structlog<26.0,>=24.4 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (25.5.0)
+Requirement already satisfied: pywin32>=306 in .\.venv-build\Lib\site-packages (from voxel-router-desktop==1.1.0) (312)
+Requirement already satisfied: argon2-cffi-bindings in .\.venv-build\Lib\site-packages (from argon2-cffi<24.0,>=23.1->voxel-router-desktop==1.1.0) (26.2.0)
+Requirement already satisfied: cffi>=1.12 in .\.venv-build\Lib\site-packages (from cryptography<45.0,>=43.0->voxel-router-desktop==1.1.0) (2.1.1)
+Requirement already satisfied: starlette>=1.6.0 in .\.venv-build\Lib\site-packages (from fastapi<1.0,>=0.115->voxel-router-desktop==1.1.0) (1.10.0)
+Requirement already satisfied: anyio>=4.1.0 in .\.venv-build\Lib\site-packages (from fastapi<1.0,>=0.115->voxel-router-desktop==1.1.0) (4.16.0)
+Requirement already satisfied: typing-extensions>=4.8.0 in .\.venv-build\Lib\site-packages (from fastapi<1.0,>=0.115->voxel-router-desktop==1.1.0) (4.16.0)
+Requirement already satisfied: typing-inspection>=0.4.2 in .\.venv-build\Lib\site-packages (from fastapi<1.0,>=0.115->voxel-router-desktop==1.1.0) (0.4.5)
+Requirement already satisfied: annotated-doc>=0.0.2 in .\.venv-build\Lib\site-packages (from fastapi<1.0,>=0.115->voxel-router-desktop==1.1.0) (0.0.7)
+Requirement already satisfied: opentelemetry-api>=1.44.0 in .\.venv-build\Lib\site-packages (from fastapi<1.0,>=0.115->voxel-router-desktop==1.1.0) (1.45.2)
+Requirement already satisfied: certifi in .\.venv-build\Lib\site-packages (from httpx<1.0,>=0.27->voxel-router-desktop==1.1.0) (2026.10.23)
+Requirement already satisfied: httpcore==1.* in .\.venv-build\Lib\site-packages (from httpx<1.0,>=0.27->voxel-router-desktop==1.1.0) (1.0.9)
+Requirement already satisfied: idna in .\.venv-build\Lib\site-packages (from httpx<1.0,>=0.27->voxel-router-desktop==1.1.0) (3.20)
+Requirement already satisfied: h11>=0.16 in .\.venv-build\Lib\site-packages (from httpcore==1.*->httpx<1.0,>=0.27->voxel-router-desktop==1.1.0) (0.16.0)
+Requirement already satisfied: annotated-types>=0.6.0 in .\.venv-build\Lib\site-packages (from pydantic<3.0,>=2.8->voxel-router-desktop==1.1.0) (0.8.0)
+Requirement already satisfied: pydantic-core==2.50.4 in .\.venv-build\Lib\site-packages (from pydantic<3.0,>=2.8->voxel-router-desktop==1.1.0) (2.50.4)
+Requirement already satisfied: click>=7.0 in .\.venv-build\Lib\site-packages (from uvicorn<1.0,>=0.30->uvicorn[standard]<1.0,>=0.30->voxel-router-desktop==1.1.0) (8.5.1)
+Requirement already satisfied: httptools>=0.8.0 in .\.venv-build\Lib\site-packages (from uvicorn[standard]<1.0,>=0.30->voxel-router-desktop==1.1.0) (0.9.0)
+Requirement already satisfied: python-dotenv>=0.13 in .\.venv-build\Lib\site-packages (from uvicorn[standard]<1.0,>=0.30->voxel-router-desktop==1.1.0) (1.2.4)
+Requirement already satisfied: pyyaml>=5.1 in .\.venv-build\Lib\site-packages (from uvicorn[standard]<1.0,>=0.30->voxel-router-desktop==1.1.0) (6.0.3)
+Requirement already satisfied: watchfiles>=0.20 in .\.venv-build\Lib\site-packages (from uvicorn[standard]<1.0,>=0.30->voxel-router-desktop==1.1.0) (1.3.0)
+Requirement already satisfied: websockets>=13.0 in .\.venv-build\Lib\site-packages (from uvicorn[standard]<1.0,>=0.30->voxel-router-desktop==1.1.0) (17.4)
+Requirement already satisfied: altgraph in .\.venv-build\Lib\site-packages (from pyinstaller) (0.17.5)
+Requirement already satisfied: packaging>=22.0 in .\.venv-build\Lib\site-packages (from pyinstaller) (26.3)
+Requirement already satisfied: pefile>=2022.5.30 in .\.venv-build\Lib\site-packages (from pyinstaller) (2024.8.26)
+Requirement already satisfied: pyinstaller-hooks-contrib>=2026.7 in .\.venv-build\Lib\site-packages (from pyinstaller) (2026.10)
+Requirement already satisfied: pywin32-ctypes>=0.2.1 in .\.venv-build\Lib\site-packages (from pyinstaller) (0.2.3)
+Requirement already satisfied: setuptools>=42.0.0 in .\.venv-build\Lib\site-packages (from pyinstaller) (84.2.1)
+Requirement already satisfied: pycparser in .\.venv-build\Lib\site-packages (from cffi>=1.12->cryptography<45.0,>=43.0->voxel-router-desktop==1.1.0) (3.12)
+Building wheels for collected packages: voxel-router-desktop
+  Building wheel for voxel-router-desktop (pyproject.toml): started
+  Building wheel for voxel-router-desktop (pyproject.toml): finished with status 'done'
+  Created wheel for voxel-router-desktop: filename=voxel_router_desktop-1.1.0-py3-none-any.whl size=80476 sha256=693cdd9aaa86af6d473301168943f0d0d6512946092b64f0cab82c57af9d2995
+  Stored in directory: C:\Users\dedec\AppData\Local\Temp\pip-ephem-wheel-cache-832qmbef\wheels\36\af\cd\ef7b09ef8374ac00993414c42172730ce03bb9f33edc6b859c
+Successfully built voxel-router-desktop
+Installing collected packages: voxel-router-desktop
+  Attempting uninstall: voxel-router-desktop
+    Found existing installation: voxel-router-desktop 1.1.0
+    Uninstalling voxel-router-desktop-1.1.0:
+      Successfully uninstalled voxel-router-desktop-1.1.0
+Successfully installed voxel-router-desktop-1.1.0
+==> Registrar dependências efetivas
+==> Gerar ícones e imagens
+==> PyInstaller VOXELRouter
+293 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.10
+294 INFO: Python: 3.12.10
+344 INFO: Platform: Windows-10-10.0.19045-SP0
+344 INFO: Python environment: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-build
+346 INFO: wrote C:\xampp\htdocs\dashboard\voxel_router_desktop-1\VOXELRouter.spec
+356 INFO: Removing temporary files and cleaning cache in C:\Users\dedec\AppData\Local\pyinstaller
+361 INFO: Module search paths (PYTHONPATH):
+['C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\python312.zip',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\DLLs',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\Lib',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\win32',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\win32\\lib',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\pythonwin',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\app']
+986 INFO: Appending 'datas' from .spec
+990 INFO: checking Analysis
+990 INFO: Building Analysis because Analysis-00.toc is non existent
+991 INFO: Looking for Python shared library...
+991 INFO: Using Python shared library: C:\Users\dedec\AppData\Local\Programs\Python\Python312\python312.dll
+991 INFO: Running Analysis Analysis-00.toc
+991 INFO: Target bytecode optimization level: 0
+991 INFO: Initializing module dependency graph...
+994 INFO: Initializing module graph hook caches...
+1022 INFO: Analyzing modules for base_library.zip ...
+3201 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+3906 INFO: Processing standard module hook 'hook-math.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+4344 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+5891 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+7759 INFO: Caching module dependency graph...
+7828 INFO: Analyzing C:\xampp\htdocs\dashboard\voxel_router_desktop-1\app\main.py
+7837 INFO: Processing standard module hook 'hook-uvicorn.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+8861 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+9099 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+9421 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+10673 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+10677 INFO: SetuptoolsInfo: initializing cached setuptools info...
+12410 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+12848 INFO: Processing standard module hook 'hook-difflib.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+13033 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+13340 INFO: Processing standard module hook 'hook-websockets.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+15275 INFO: Processing standard module hook 'hook-anyio.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+17640 INFO: Processing standard module hook 'hook-sqlite3.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+19149 INFO: Processing standard module hook 'hook-pydantic.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+21157 INFO: Processing standard module hook 'hook-zoneinfo.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+21195 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+23150 INFO: Processing standard module hook 'hook-opentelemetry.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23718 INFO: Processing standard module hook 'hook-argon2.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23769 INFO: Processing pre-safe-import-module hook 'hook-importlib_metadata.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+23771 INFO: Setuptools: 'importlib_metadata' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.importlib_metadata'!
+23787 INFO: Processing standard module hook 'hook-setuptools.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+23818 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+23895 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+23897 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco'!
+23920 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+23923 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
+24156 INFO: Processing standard module hook 'hook-_osx_support.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+24189 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+24658 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+24662 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+24674 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+24676 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
+25534 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+25535 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
+26400 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+26402 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
+26478 INFO: Processing standard module hook 'hook-setuptools._vendor.importlib_metadata.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+26513 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+26515 INFO: Setuptools: 'zipp' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.zipp'!
+26578 INFO: Processing standard module hook 'hook-pydicom.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+30189 INFO: Processing standard module hook 'hook-PIL.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+30397 INFO: Processing standard module hook 'hook-PIL.Image.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+31691 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+31941 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+32218 INFO: Processing standard module hook 'hook-xml.dom.domreg.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+34290 INFO: Processing standard module hook 'hook-psutil.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+34685 INFO: Processing standard module hook 'hook-certifi.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+35227 INFO: Processing standard module hook 'hook-cryptography.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+39880 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+40013 INFO: Processing module hooks (post-graph stage)...
+40857 WARNING: Hidden import "tzdata" not found!
+41255 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+41478 INFO: Performing binary vs. data reclassification (62 entries)
+41508 INFO: Looking for ctypes DLLs
+41571 INFO: Analyzing run-time hooks ...
+41579 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+41583 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+41586 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+41589 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+41591 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+41626 INFO: Creating base_library.zip...
+41660 INFO: Looking for dynamic libraries
+43964 INFO: Extra DLL search directories (AddDllDirectory): []
+43964 INFO: Extra DLL search directories (PATH): []
+45064 INFO: Warnings written to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouter\warn-VOXELRouter.txt
+45249 INFO: Graph cross-reference written to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouter\xref-VOXELRouter.html
+45324 INFO: checking PYZ
+45324 INFO: Building PYZ because PYZ-00.toc is non existent
+45324 INFO: Building PYZ (ZlibArchive) C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouter\PYZ-00.pyz
+46452 INFO: Building PYZ (ZlibArchive) C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouter\PYZ-00.pyz completed successfully.
+46499 INFO: checking PKG
+46499 INFO: Building PKG because PKG-00.toc is non existent
+46499 INFO: Building PKG (CArchive) VOXELRouter.pkg
+46548 INFO: Building PKG (CArchive) VOXELRouter.pkg completed successfully.
+46551 INFO: Bootloader C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-build\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\run.exe
+46551 INFO: checking EXE
+46551 INFO: Building EXE because EXE-00.toc is non existent
+46552 INFO: Building EXE from EXE-00.toc
+46552 INFO: Copying bootloader EXE to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouter\VOXELRouter.exe
+46625 INFO: Copying icon to EXE
+46690 INFO: Copying 0 resources to EXE
+46690 INFO: Embedding manifest in EXE
+46744 INFO: Appending PKG archive to EXE
+46839 INFO: Fixing EXE headers
+47209 INFO: Building EXE from EXE-00.toc completed successfully.
+47215 INFO: checking COLLECT
+47215 INFO: Building COLLECT because COLLECT-00.toc is non existent
+47216 INFO: Building COLLECT COLLECT-00.toc
+47827 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+47835 INFO: Build complete! The results are available in: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\dist
+==> PyInstaller VOXELRouterService
+268 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.10
+268 INFO: Python: 3.12.10
+313 INFO: Platform: Windows-10-10.0.19045-SP0
+314 INFO: Python environment: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-build
+315 INFO: wrote C:\xampp\htdocs\dashboard\voxel_router_desktop-1\VOXELRouterService.spec
+325 INFO: Removing temporary files and cleaning cache in C:\Users\dedec\AppData\Local\pyinstaller
+338 INFO: Module search paths (PYTHONPATH):
+['C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\python312.zip',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\DLLs',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\Lib',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\win32',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\win32\\lib',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\pythonwin',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\app']
+908 INFO: Appending 'datas' from .spec
+911 INFO: checking Analysis
+911 INFO: Building Analysis because Analysis-00.toc is non existent
+911 INFO: Looking for Python shared library...
+911 INFO: Using Python shared library: C:\Users\dedec\AppData\Local\Programs\Python\Python312\python312.dll
+911 INFO: Running Analysis Analysis-00.toc
+911 INFO: Target bytecode optimization level: 0
+911 INFO: Initializing module dependency graph...
+914 INFO: Initializing module graph hook caches...
+943 INFO: Analyzing modules for base_library.zip ...
+3139 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+3863 INFO: Processing standard module hook 'hook-math.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+4147 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+5422 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+7267 INFO: Caching module dependency graph...
+7333 INFO: Analyzing C:\xampp\htdocs\dashboard\voxel_router_desktop-1\app\service_main.py
+7546 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+7776 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+8337 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+8868 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+8878 INFO: Processing standard module hook 'hook-uvicorn.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+10379 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+10382 INFO: SetuptoolsInfo: initializing cached setuptools info...
+12416 INFO: Processing standard module hook 'hook-difflib.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+12591 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+12880 INFO: Processing standard module hook 'hook-websockets.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+14333 INFO: Processing standard module hook 'hook-anyio.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+15759 INFO: Processing standard module hook 'hook-sqlite3.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+16673 INFO: Processing standard module hook 'hook-pydantic.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+18024 INFO: Processing standard module hook 'hook-zoneinfo.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+18062 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+19894 INFO: Processing standard module hook 'hook-opentelemetry.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+20414 INFO: Processing standard module hook 'hook-argon2.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+20442 INFO: Processing pre-safe-import-module hook 'hook-importlib_metadata.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+20444 INFO: Setuptools: 'importlib_metadata' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.importlib_metadata'!
+20453 INFO: Processing standard module hook 'hook-setuptools.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+20477 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+20526 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+20528 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco'!
+20549 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+20551 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
+20759 INFO: Processing standard module hook 'hook-_osx_support.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+20786 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+21195 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+21198 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+21212 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+21213 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
+22059 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+22060 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
+22921 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+22923 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
+23005 INFO: Processing standard module hook 'hook-setuptools._vendor.importlib_metadata.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+23041 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+23042 INFO: Setuptools: 'zipp' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.zipp'!
+23112 INFO: Processing standard module hook 'hook-pydicom.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+26896 INFO: Processing standard module hook 'hook-PIL.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+27087 INFO: Processing standard module hook 'hook-PIL.Image.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+28320 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+28575 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+28833 INFO: Processing standard module hook 'hook-xml.dom.domreg.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+30767 INFO: Processing standard module hook 'hook-psutil.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+31113 INFO: Processing standard module hook 'hook-certifi.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+31625 INFO: Processing standard module hook 'hook-cryptography.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+36250 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+36411 INFO: Processing standard module hook 'hook-pywintypes.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+37117 INFO: Analyzing hidden import 'win32timezone'
+37171 INFO: Processing module hooks (post-graph stage)...
+38021 WARNING: Hidden import "tzdata" not found!
+38424 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+38643 INFO: Performing binary vs. data reclassification (63 entries)
+38659 INFO: Looking for ctypes DLLs
+38719 INFO: Analyzing run-time hooks ...
+38727 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+38731 INFO: Including run-time hook 'pyi_rth_pywintypes.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+38732 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+38734 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+38737 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+38741 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+38774 INFO: Creating base_library.zip...
+38811 INFO: Looking for dynamic libraries
+41821 INFO: Extra DLL search directories (AddDllDirectory): []
+41821 INFO: Extra DLL search directories (PATH): []
+42978 INFO: Warnings written to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouterService\warn-VOXELRouterService.txt
+43155 INFO: Graph cross-reference written to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouterService\xref-VOXELRouterService.html
+43276 INFO: checking PYZ
+43276 INFO: Building PYZ because PYZ-00.toc is non existent
+43276 INFO: Building PYZ (ZlibArchive) C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouterService\PYZ-00.pyz
+44413 INFO: Building PYZ (ZlibArchive) C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouterService\PYZ-00.pyz completed successfully.
+44459 INFO: checking PKG
+44459 INFO: Building PKG because PKG-00.toc is non existent
+44459 INFO: Building PKG (CArchive) VOXELRouterService.pkg
+44505 INFO: Building PKG (CArchive) VOXELRouterService.pkg completed successfully.
+44507 INFO: Bootloader C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-build\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\run.exe
+44507 INFO: checking EXE
+44508 INFO: Building EXE because EXE-00.toc is non existent
+44508 INFO: Building EXE from EXE-00.toc
+44508 INFO: Copying bootloader EXE to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELRouterService\VOXELRouterService.exe
+44571 INFO: Copying icon to EXE
+44641 INFO: Copying 0 resources to EXE
+44641 INFO: Embedding manifest in EXE
+44707 INFO: Appending PKG archive to EXE
+44806 INFO: Fixing EXE headers
+45181 INFO: Building EXE from EXE-00.toc completed successfully.
+45186 INFO: checking COLLECT
+45186 INFO: Building COLLECT because COLLECT-00.toc is non existent
+45187 INFO: Building COLLECT COLLECT-00.toc
+45815 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+45822 INFO: Build complete! The results are available in: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\dist
+==> PyInstaller VOXELOrthancService
+267 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.10
+267 INFO: Python: 3.12.10
+308 INFO: Platform: Windows-10-10.0.19045-SP0
+308 INFO: Python environment: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-build
+309 INFO: wrote C:\xampp\htdocs\dashboard\voxel_router_desktop-1\VOXELOrthancService.spec
+318 INFO: Removing temporary files and cleaning cache in C:\Users\dedec\AppData\Local\pyinstaller
+329 INFO: Module search paths (PYTHONPATH):
+['C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\python312.zip',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\DLLs',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\Lib',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\win32',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\win32\\lib',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\pythonwin',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\app\\orthanc']
+1423 INFO: Appending 'datas' from .spec
+1424 INFO: checking Analysis
+1424 INFO: Building Analysis because Analysis-00.toc is non existent
+1425 INFO: Looking for Python shared library...
+1425 INFO: Using Python shared library: C:\Users\dedec\AppData\Local\Programs\Python\Python312\python312.dll
+1425 INFO: Running Analysis Analysis-00.toc
+1425 INFO: Target bytecode optimization level: 0
+1425 INFO: Initializing module dependency graph...
+1428 INFO: Initializing module graph hook caches...
+1453 INFO: Analyzing modules for base_library.zip ...
+4664 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+4785 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+6879 INFO: Processing standard module hook 'hook-math.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+7172 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+9537 INFO: Caching module dependency graph...
+9603 INFO: Analyzing C:\xampp\htdocs\dashboard\voxel_router_desktop-1\app\orthanc\service_main.py
+9649 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+9741 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+9744 INFO: SetuptoolsInfo: initializing cached setuptools info...
+11271 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+11488 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+11807 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+13316 INFO: Processing standard module hook 'hook-cryptography.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+15182 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+15309 INFO: Processing standard module hook 'hook-pywintypes.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+15971 INFO: Analyzing hidden import 'win32timezone'
+16002 INFO: Processing module hooks (post-graph stage)...
+16401 INFO: Performing binary vs. data reclassification (10 entries)
+16406 INFO: Looking for ctypes DLLs
+16419 INFO: Analyzing run-time hooks ...
+16422 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+16426 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+16429 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+16433 INFO: Including run-time hook 'pyi_rth_pywintypes.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+16434 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+16445 INFO: Creating base_library.zip...
+16477 INFO: Looking for dynamic libraries
+16968 INFO: Extra DLL search directories (AddDllDirectory): []
+16968 INFO: Extra DLL search directories (PATH): []
+17827 INFO: Warnings written to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELOrthancService\warn-VOXELOrthancService.txt
+17881 INFO: Graph cross-reference written to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELOrthancService\xref-VOXELOrthancService.html
+17921 INFO: checking PYZ
+17922 INFO: Building PYZ because PYZ-00.toc is non existent
+17922 INFO: Building PYZ (ZlibArchive) C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELOrthancService\PYZ-00.pyz
+18233 INFO: Building PYZ (ZlibArchive) C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELOrthancService\PYZ-00.pyz completed successfully.
+18247 INFO: checking PKG
+18247 INFO: Building PKG because PKG-00.toc is non existent
+18247 INFO: Building PKG (CArchive) VOXELOrthancService.pkg
+18286 INFO: Building PKG (CArchive) VOXELOrthancService.pkg completed successfully.
+18288 INFO: Bootloader C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-build\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\run.exe
+18288 INFO: checking EXE
+18288 INFO: Building EXE because EXE-00.toc is non existent
+18288 INFO: Building EXE from EXE-00.toc
+18289 INFO: Copying bootloader EXE to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELOrthancService\VOXELOrthancService.exe
+18349 INFO: Copying icon to EXE
+18413 INFO: Copying 0 resources to EXE
+18413 INFO: Embedding manifest in EXE
+18478 INFO: Appending PKG archive to EXE
+18558 INFO: Fixing EXE headers
+19067 INFO: Building EXE from EXE-00.toc completed successfully.
+19073 INFO: checking COLLECT
+19073 INFO: Building COLLECT because COLLECT-00.toc is non existent
+19076 INFO: Building COLLECT COLLECT-00.toc
+19508 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+19512 INFO: Build complete! The results are available in: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\dist
+==> PyInstaller VOXELDiagnostics
+287 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.10
+287 INFO: Python: 3.12.10
+327 INFO: Platform: Windows-10-10.0.19045-SP0
+328 INFO: Python environment: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-build
+329 INFO: wrote C:\xampp\htdocs\dashboard\voxel_router_desktop-1\VOXELDiagnostics.spec
+339 INFO: Removing temporary files and cleaning cache in C:\Users\dedec\AppData\Local\pyinstaller
+343 INFO: Module search paths (PYTHONPATH):
+['C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\python312.zip',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\DLLs',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312\\Lib',
+ 'C:\\Users\\dedec\\AppData\\Local\\Programs\\Python\\Python312',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\win32',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\win32\\lib',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\pythonwin',
+ 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\scripts']
+901 INFO: Appending 'datas' from .spec
+901 INFO: checking Analysis
+902 INFO: Building Analysis because Analysis-00.toc is non existent
+902 INFO: Looking for Python shared library...
+902 INFO: Using Python shared library: C:\Users\dedec\AppData\Local\Programs\Python\Python312\python312.dll
+902 INFO: Running Analysis Analysis-00.toc
+902 INFO: Target bytecode optimization level: 0
+902 INFO: Initializing module dependency graph...
+905 INFO: Initializing module graph hook caches...
+930 INFO: Analyzing modules for base_library.zip ...
+2897 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+3854 INFO: Processing standard module hook 'hook-math.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+5307 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+6568 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+7237 INFO: Caching module dependency graph...
+7311 INFO: Analyzing C:\xampp\htdocs\dashboard\voxel_router_desktop-1\scripts\diagnose_install.py
+7524 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+7775 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+8329 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+8934 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+9714 INFO: Processing standard module hook 'hook-certifi.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+9899 INFO: Processing standard module hook 'hook-anyio.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+10698 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+10701 INFO: SetuptoolsInfo: initializing cached setuptools info...
+13407 INFO: Processing standard module hook 'hook-difflib.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+13588 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks'
+13711 INFO: Processing standard module hook 'hook-psutil.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+14132 INFO: Processing standard module hook 'hook-cryptography.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+18609 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+18693 INFO: Processing module hooks (post-graph stage)...
+19154 INFO: Performing binary vs. data reclassification (11 entries)
+19160 INFO: Looking for ctypes DLLs
+19206 INFO: Analyzing run-time hooks ...
+19211 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+19218 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+19220 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+19227 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\xampp\\htdocs\\dashboard\\voxel_router_desktop-1\\.venv-build\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+19242 INFO: Creating base_library.zip...
+19279 INFO: Looking for dynamic libraries
+20598 INFO: Extra DLL search directories (AddDllDirectory): []
+20598 INFO: Extra DLL search directories (PATH): []
+21439 INFO: Warnings written to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELDiagnostics\warn-VOXELDiagnostics.txt
+21518 INFO: Graph cross-reference written to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELDiagnostics\xref-VOXELDiagnostics.html
+21574 INFO: checking PYZ
+21574 INFO: Building PYZ because PYZ-00.toc is non existent
+21574 INFO: Building PYZ (ZlibArchive) C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELDiagnostics\PYZ-00.pyz
+21994 INFO: Building PYZ (ZlibArchive) C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELDiagnostics\PYZ-00.pyz completed successfully.
+22012 INFO: checking PKG
+22012 INFO: Building PKG because PKG-00.toc is non existent
+22012 INFO: Building PKG (CArchive) VOXELDiagnostics.pkg
+22053 INFO: Building PKG (CArchive) VOXELDiagnostics.pkg completed successfully.
+22055 INFO: Bootloader C:\xampp\htdocs\dashboard\voxel_router_desktop-1\.venv-build\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\run.exe
+22055 INFO: checking EXE
+22055 INFO: Building EXE because EXE-00.toc is non existent
+22055 INFO: Building EXE from EXE-00.toc
+22056 INFO: Copying bootloader EXE to C:\xampp\htdocs\dashboard\voxel_router_desktop-1\build\VOXELDiagnostics\VOXELDiagnostics.exe
+22118 INFO: Copying icon to EXE
+22183 INFO: Copying 0 resources to EXE
+22183 INFO: Embedding manifest in EXE
+22249 INFO: Appending PKG archive to EXE
+22339 INFO: Fixing EXE headers
+22710 INFO: Building EXE from EXE-00.toc completed successfully.
+22713 INFO: checking COLLECT
+22713 INFO: Building COLLECT because COLLECT-00.toc is non existent
+22714 INFO: Building COLLECT COLLECT-00.toc
+23106 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+23111 INFO: Build complete! The results are available in: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\dist
+==> Inno Setup
+Inno Setup 6 Command-Line Compiler
+Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
+Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
+Portions Copyright (C) 2001-2004 Alex Yackimoff. All rights reserved.
+https://www.innosetup.com
+
+Compiler engine version: Inno Setup 6.7.3
+Non-commercial use only
+
+Preprocessing
+   Reading file: C:\Program Files (x86)\Inno Setup 6\ISPPBuiltins.iss
+Parsing [Setup] section, line 17
+Parsing [Setup] section, line 18
+Parsing [Setup] section, line 19
+Parsing [Setup] section, line 20
+Parsing [Setup] section, line 21
+Parsing [Setup] section, line 22
+Parsing [Setup] section, line 23
+Parsing [Setup] section, line 24
+Parsing [Setup] section, line 25
+Parsing [Setup] section, line 26
+Parsing [Setup] section, line 27
+Parsing [Setup] section, line 28
+Parsing [Setup] section, line 29
+Parsing [Setup] section, line 30
+Parsing [Setup] section, line 31
+Parsing [Setup] section, line 32
+Parsing [Setup] section, line 33
+Parsing [Setup] section, line 34
+Parsing [Setup] section, line 35
+Parsing [Setup] section, line 36
+Reading file (WizardImageFile)
+   Reading file: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\frontend\static\img\splash.bmp
+Reading file (WizardSmallImageFile)
+Preparing Setup program executable
+   Verification successful
+   Updating icons (Setup.e32)
+   Updating version info (Setup.e32)
+Determining language code pages
+Parsing [Languages] section, line 39
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\BrazilianPortuguese.isl
+   Messages in script file
+Reading default messages from Default.isl
+Parsing [Languages] section, line 39
+   Reading file: C:\Program Files (x86)\Inno Setup 6\Languages\BrazilianPortuguese.isl
+Parsing [LangOptions], [Messages], and [CustomMessages] sections
+   Messages in script file
+Reading [Code] section
+Parsing [Tasks] section, line 72
+Parsing [Dirs] section, line 53
+Parsing [Dirs] section, line 54
+Parsing [Dirs] section, line 55
+Parsing [Dirs] section, line 56
+Parsing [Dirs] section, line 57
+Parsing [Dirs] section, line 58
+Parsing [Dirs] section, line 59
+Parsing [Dirs] section, line 60
+Parsing [Dirs] section, line 61
+Parsing [Dirs] section, line 62
+Parsing [Dirs] section, line 63
+Parsing [Dirs] section, line 64
+Parsing [Icons] section, line 67
+Parsing [Icons] section, line 68
+Parsing [Icons] section, line 69
+Parsing [Run] section, line 75
+Parsing [UninstallRun] section, line 78
+Parsing [UninstallRun] section, line 79
+Parsing [UninstallRun] section, line 80
+Parsing [UninstallRun] section, line 81
+Parsing [UninstallRun] section, line 82
+Parsing [UninstallRun] section, line 84
+Parsing [Files] section, line 42
+Parsing [Files] section, line 43
+Parsing [Files] section, line 44
+Parsing [Files] section, line 45
+Parsing [Files] section, line 46
+Parsing [Files] section, line 47
+   Reading version info: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\config\default.json
+Parsing [Files] section, line 48
+Parsing [Files] section, line 50
+   Reading version info: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\vendor\wireguard\wireguard-installer.msi
+Compiling [Code] section
+Creating setup files
+   Verification successful
+   Updating icons (Setup.exe)
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\VOXELRouter.exe
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-console-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-datetime-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-debug-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-errorhandling-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-fibers-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-fibers-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-file-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-file-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-file-l2-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-handle-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-heap-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-interlocked-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-kernel32-legacy-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-libraryloader-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-localization-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-memory-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-namedpipe-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-processenvironment-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-processthreads-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-processthreads-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-profile-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-rtlsupport-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-string-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-synch-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-synch-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-sysinfo-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-sysinfo-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-timezone-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-core-util-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-conio-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-convert-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-environment-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-filesystem-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-heap-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-locale-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-math-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-process-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-runtime-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-stdio-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-string-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-time-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\api-ms-win-crt-utility-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\base_library.zip
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\libcrypto-3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\libffi-8.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\libssl-3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pyexpat.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\python3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\python312.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\select.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\sqlite3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\ucrtbase.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\unicodedata.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\VCRUNTIME140.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\VCRUNTIME140_1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_asyncio.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_bz2.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_cffi_backend.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_ctypes.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_decimal.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_elementtree.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_hashlib.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_lzma.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_multiprocessing.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_overlapped.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_queue.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_socket.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_sqlite3.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_ssl.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_uuid.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_wmi.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_zoneinfo.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\argon2_cffi-23.1.0.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\argon2_cffi-23.1.0.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\argon2_cffi-23.1.0.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\argon2_cffi-23.1.0.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\argon2_cffi-23.1.0.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\certifi\cacert.pem
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\certifi\py.typed
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\click-8.5.1.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\click-8.5.1.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\click-8.5.1.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\click-8.5.1.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\click-8.5.1.dist-info\licenses\LICENSE.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\config\default.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\cryptography\hazmat\bindings\_rust.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\cryptography-44.0.3.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\cryptography-44.0.3.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\cryptography-44.0.3.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\cryptography-44.0.3.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE.APACHE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE.BSD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\frontend\index.html
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\frontend\static\css\router.css
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\frontend\static\img\favicon.svg
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\frontend\static\img\logo-voxel-pacs.png
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\frontend\static\img\router.ico
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\frontend\static\img\splash.bmp
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\frontend\static\img\splash.svg
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\frontend\static\js\router.js
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\httptools\parser\parser.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\httptools\parser\url_parser.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\opentelemetry_api-1.45.2.dist-info\entry_points.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\opentelemetry_api-1.45.2.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\opentelemetry_api-1.45.2.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\opentelemetry_api-1.45.2.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\opentelemetry_api-1.45.2.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\opentelemetry_api-1.45.2.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\PIL\_avif.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\PIL\_imaging.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\PIL\_imagingcms.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\PIL\_imagingtk.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\PIL\_webp.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\psutil\_psutil_windows.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydantic-2.14.3.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydantic-2.14.3.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydantic-2.14.3.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydantic-2.14.3.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydantic-2.14.3.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydantic_core\_pydantic_core.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\hashes.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\urls.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrArab.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrFren.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrFrenMulti.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrGerm.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrGreek.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrH31.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrH32.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrHbrw.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrI2.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrJapMulti.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrJapMultiExplicitIR6.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrKoreanMulti.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrRuss.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrSQEncoding.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrSQEncoding1.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrX1.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\chrX2.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\charset_files\FileInfo.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\fall.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\hotiron.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\hotmetalblue.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\pet.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\pet20step.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\README.md
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\spring.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\summer.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom\data\palettes\winter.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom-3.0.2.dist-info\entry_points.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom-3.0.2.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom-3.0.2.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom-3.0.2.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom-3.0.2.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pydicom-3.0.2.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pynetdicom-3.0.4.dist-info\entry_points.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pynetdicom-3.0.4.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pynetdicom-3.0.4.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pynetdicom-3.0.4.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pynetdicom-3.0.4.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pynetdicom-3.0.4.dist-info\licenses\LICENCE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\pywin32_system32\pywintypes312.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\REQUESTED
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\top_level.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\setuptools\_vendor\jaraco\text\Lorem ipsum.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\structlog-25.5.0.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\structlog-25.5.0.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\structlog-25.5.0.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\structlog-25.5.0.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\structlog-25.5.0.dist-info\licenses\LICENSE-APACHE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\structlog-25.5.0.dist-info\licenses\LICENSE-MIT
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\structlog-25.5.0.dist-info\licenses\NOTICE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\watchfiles\_rust_notify.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\websockets\speedups.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\websockets-17.4.dist-info\entry_points.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\websockets-17.4.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\websockets-17.4.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\websockets-17.4.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\websockets-17.4.dist-info\top_level.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\websockets-17.4.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\websockets-17.4.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\win32\win32api.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\win32\win32crypt.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\win32\win32evtlog.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\yaml\_yaml.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouter\_internal\_argon2_cffi_bindings\_ffi.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\VOXELRouterService.exe
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-console-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-datetime-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-debug-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-errorhandling-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-fibers-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-fibers-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-file-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-file-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-file-l2-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-handle-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-heap-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-interlocked-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-kernel32-legacy-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-libraryloader-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-localization-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-memory-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-namedpipe-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-processenvironment-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-processthreads-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-processthreads-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-profile-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-rtlsupport-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-string-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-synch-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-synch-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-sysinfo-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-sysinfo-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-timezone-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-core-util-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-conio-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-convert-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-environment-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-filesystem-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-heap-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-locale-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-math-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-process-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-runtime-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-stdio-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-string-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-time-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\api-ms-win-crt-utility-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\base_library.zip
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\libcrypto-3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\libffi-8.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\libssl-3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pyexpat.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\python3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\python312.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\select.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\sqlite3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\ucrtbase.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\unicodedata.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\VCRUNTIME140.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\VCRUNTIME140_1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_asyncio.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_bz2.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_cffi_backend.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_ctypes.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_decimal.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_elementtree.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_hashlib.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_lzma.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_multiprocessing.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_overlapped.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_queue.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_socket.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_sqlite3.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_ssl.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_uuid.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_wmi.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_zoneinfo.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\argon2_cffi-23.1.0.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\argon2_cffi-23.1.0.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\argon2_cffi-23.1.0.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\argon2_cffi-23.1.0.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\argon2_cffi-23.1.0.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\certifi\cacert.pem
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\certifi\py.typed
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\click-8.5.1.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\click-8.5.1.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\click-8.5.1.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\click-8.5.1.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\click-8.5.1.dist-info\licenses\LICENSE.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\config\default.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\cryptography\hazmat\bindings\_rust.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\cryptography-44.0.3.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\cryptography-44.0.3.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\cryptography-44.0.3.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\cryptography-44.0.3.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE.APACHE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE.BSD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\frontend\index.html
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\frontend\static\css\router.css
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\frontend\static\img\favicon.svg
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\frontend\static\img\logo-voxel-pacs.png
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\frontend\static\img\router.ico
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\frontend\static\img\splash.bmp
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\frontend\static\img\splash.svg
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\frontend\static\js\router.js
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\httptools\parser\parser.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\httptools\parser\url_parser.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\opentelemetry_api-1.45.2.dist-info\entry_points.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\opentelemetry_api-1.45.2.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\opentelemetry_api-1.45.2.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\opentelemetry_api-1.45.2.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\opentelemetry_api-1.45.2.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\opentelemetry_api-1.45.2.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\PIL\_avif.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\PIL\_imaging.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\PIL\_imagingcms.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\PIL\_imagingtk.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\PIL\_webp.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\psutil\_psutil_windows.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydantic-2.14.3.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydantic-2.14.3.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydantic-2.14.3.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydantic-2.14.3.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydantic-2.14.3.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydantic_core\_pydantic_core.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\hashes.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\urls.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrArab.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrFren.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrFrenMulti.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrGerm.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrGreek.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrH31.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrH32.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrHbrw.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrI2.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrJapMulti.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrJapMultiExplicitIR6.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrKoreanMulti.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrRuss.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrSQEncoding.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrSQEncoding1.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrX1.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\chrX2.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\charset_files\FileInfo.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\fall.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\hotiron.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\hotmetalblue.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\pet.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\pet20step.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\README.md
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\spring.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\summer.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom\data\palettes\winter.dcm
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom-3.0.2.dist-info\entry_points.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom-3.0.2.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom-3.0.2.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom-3.0.2.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom-3.0.2.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pydicom-3.0.2.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pynetdicom-3.0.4.dist-info\entry_points.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pynetdicom-3.0.4.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pynetdicom-3.0.4.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pynetdicom-3.0.4.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pynetdicom-3.0.4.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pynetdicom-3.0.4.dist-info\licenses\LICENCE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\pywin32_system32\pywintypes312.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\REQUESTED
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\top_level.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\setuptools\_vendor\importlib_metadata-8.7.1.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\setuptools\_vendor\jaraco\text\Lorem ipsum.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\structlog-25.5.0.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\structlog-25.5.0.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\structlog-25.5.0.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\structlog-25.5.0.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\structlog-25.5.0.dist-info\licenses\LICENSE-APACHE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\structlog-25.5.0.dist-info\licenses\LICENSE-MIT
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\structlog-25.5.0.dist-info\licenses\NOTICE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\watchfiles\_rust_notify.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\websockets\speedups.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\websockets-17.4.dist-info\entry_points.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\websockets-17.4.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\websockets-17.4.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\websockets-17.4.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\websockets-17.4.dist-info\top_level.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\websockets-17.4.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\websockets-17.4.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\win32\perfmon.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\win32\servicemanager.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\win32\win32api.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\win32\win32crypt.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\win32\win32event.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\win32\win32evtlog.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\win32\win32service.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\win32\_win32sysloader.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\yaml\_yaml.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELRouterService\_internal\_argon2_cffi_bindings\_ffi.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\VOXELOrthancService.exe
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-console-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-datetime-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-debug-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-errorhandling-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-fibers-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-fibers-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-file-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-file-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-file-l2-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-handle-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-heap-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-interlocked-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-kernel32-legacy-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-libraryloader-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-localization-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-memory-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-namedpipe-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-processenvironment-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-processthreads-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-processthreads-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-profile-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-rtlsupport-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-string-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-synch-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-synch-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-sysinfo-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-sysinfo-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-timezone-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-core-util-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-conio-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-convert-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-environment-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-filesystem-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-heap-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-locale-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-math-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-process-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-runtime-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-stdio-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-string-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-time-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\api-ms-win-crt-utility-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\base_library.zip
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\libcrypto-3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\libffi-8.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\libssl-3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\pyexpat.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\python3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\python312.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\select.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\ucrtbase.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\unicodedata.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\VCRUNTIME140.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\VCRUNTIME140_1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_asyncio.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_bz2.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_cffi_backend.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_ctypes.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_decimal.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_hashlib.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_lzma.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_multiprocessing.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_overlapped.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_queue.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_socket.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_ssl.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_uuid.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\_wmi.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\config\default.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\cryptography\hazmat\bindings\_rust.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\cryptography-44.0.3.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\cryptography-44.0.3.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\cryptography-44.0.3.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\cryptography-44.0.3.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE.APACHE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE.BSD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\pywin32_system32\pywintypes312.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\structlog-25.5.0.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\structlog-25.5.0.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\structlog-25.5.0.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\structlog-25.5.0.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\structlog-25.5.0.dist-info\licenses\LICENSE-APACHE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\structlog-25.5.0.dist-info\licenses\LICENSE-MIT
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\structlog-25.5.0.dist-info\licenses\NOTICE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\win32\perfmon.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\win32\servicemanager.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\win32\win32api.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\win32\win32crypt.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\win32\win32event.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\win32\win32evtlog.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\win32\win32service.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELOrthancService\_internal\win32\_win32sysloader.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\VOXELDiagnostics.exe
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-console-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-datetime-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-debug-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-errorhandling-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-fibers-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-fibers-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-file-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-file-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-file-l2-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-handle-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-heap-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-interlocked-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-kernel32-legacy-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-libraryloader-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-localization-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-memory-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-namedpipe-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-processenvironment-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-processthreads-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-processthreads-l1-1-1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-profile-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-rtlsupport-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-string-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-synch-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-synch-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-sysinfo-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-sysinfo-l1-2-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-timezone-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-core-util-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-conio-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-convert-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-environment-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-filesystem-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-heap-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-locale-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-math-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-process-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-runtime-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-stdio-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-string-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-time-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\api-ms-win-crt-utility-l1-1-0.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\base_library.zip
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\libcrypto-3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\libffi-8.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\libssl-3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\pyexpat.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\python3.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\python312.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\select.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\ucrtbase.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\unicodedata.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\VCRUNTIME140.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\VCRUNTIME140_1.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_asyncio.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_bz2.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_cffi_backend.cp312-win_amd64.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_ctypes.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_decimal.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_hashlib.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_lzma.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_multiprocessing.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_overlapped.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_queue.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_socket.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_ssl.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_uuid.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\_wmi.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\certifi\cacert.pem
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\certifi\py.typed
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\click-8.5.1.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\click-8.5.1.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\click-8.5.1.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\click-8.5.1.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\click-8.5.1.dist-info\licenses\LICENSE.txt
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\config\default.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\cryptography\hazmat\bindings\_rust.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\cryptography-44.0.3.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\cryptography-44.0.3.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\cryptography-44.0.3.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\cryptography-44.0.3.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE.APACHE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\cryptography-44.0.3.dist-info\licenses\LICENSE.BSD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\psutil\_psutil_windows.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\pywin32_system32\pywintypes312.dll
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\structlog-25.5.0.dist-info\INSTALLER
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\structlog-25.5.0.dist-info\METADATA
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\structlog-25.5.0.dist-info\RECORD
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\structlog-25.5.0.dist-info\WHEEL
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\structlog-25.5.0.dist-info\licenses\LICENSE-APACHE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\structlog-25.5.0.dist-info\licenses\LICENSE-MIT
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\structlog-25.5.0.dist-info\licenses\NOTICE
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\dist\VOXELDiagnostics\_internal\win32\win32crypt.pyd
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\vendor\orthanc\Orthanc.exe
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\config\default.json
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\frontend\static\img\router.ico
+   Compressing: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\installer\..\vendor\wireguard\wireguard-installer.msi
+   Compressing Setup program executable
+   Updating version info (Setup.exe)
+   Updating manifest (Setup.exe)
+
+Warning: There are [UninstallRun] section entries without a RunOnceId parameter. By assigning a string to RunOnceId, you can ensure that a particular [UninstallRun] entry will only be executed once during uninstallation. See the "[UninstallRun]" topic in help file for more information.
+
+Successful compile (81.203 sec). Resulting Setup program filename is:
+C:\xampp\htdocs\dashboard\voxel_router_desktop-1\dist\VOXEL_ROUTER_SETUP_1.1.0.exe
+Build concluído: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\dist\VOXEL_ROUTER_SETUP_1.1.0.exe
+SHA-256: 017986F4E8C3FEFDB7E2ADAD7DC3DEFCF6DE09123E9AA4769EE6B399FD5BF7B1
+Setup NÃO assinado: uso restrito a laboratório/piloto (SmartScreen vai alertar).
+
+==> Concluído
+versao=1.1.0
+commit=5764b8b8f469
+alteracoes_locais=False
+release=False
+gerado_em=2026-11-21T21:17:49
+orthanc_sha256=2D507DF95DCABB479D3931992F5A2607CDE105DBE38B4562F43653E7CE10C424
+wireguard_msi_sha256=6DAA5D37A9E2950DFB8C48B95AB8E562CB2BAD1C785D020F38F97BEA4C6A5566
+setup_sha256=017986F4E8C3FEFDB7E2ADAD7DC3DEFCF6DE09123E9AA4769EE6B399FD5BF7B1
+Instalador: C:\xampp\htdocs\dashboard\voxel_router_desktop-1\dist\VOXEL_ROUTER_SETUP_1.1.0.exe
+Próximo passo: docs\teste-local-server-dell.md
+**********************
+Fim da transcrição do Windows PowerShell
+Hora de término: 20261121211750
+**********************
