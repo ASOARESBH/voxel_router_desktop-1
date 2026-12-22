@@ -27,8 +27,9 @@ O C-ECHO é respondido para qualquer origem (diagnóstico); só o C-STORE exige 
 Em Modalidades → "Últimas recusas", uma recusa de um IP já cadastrado com outro AE mostra
 "Este IP está cadastrado em X com AE ...": use **USAR ESTE AE EM X** para corrigir o cadastro (auditado como
 `UPDATE_MODALITY`, `origem=aprendizado`). Recusas com "Called AE incorreto" não se resolvem cadastrando a origem:
-o equipamento precisa chamar o AE do Router (padrão `VOXEL_ROUTER`). O Router não atende worklist (MWL); a worklist
-do equipamento deve apontar para o RIS/servidor de worklist.
+o equipamento precisa chamar o AE do Router (padrão `VOXEL_ROUTER`). Desde a 1.3.0 o Router também atende worklist
+(MWL) e MPPS no mesmo AE e porta: aponte a worklist do equipamento para o Router e cadastre o "AE da worklist" na
+modalidade (ver `docs/worklist.md`), ou mantenha a worklist apontada para o RIS.
 
 ### "Aguardando a resposta de confirmação de armazenamento" (Storage Commitment)
 

@@ -18,6 +18,8 @@ guarda no Orthanc local e encaminha para a célula dedicada do VOXEL PACS por t�
 | Fila persistente SQLite | `ProgramData\VOXEL\Router` | `app/queue/manager.py`, `app/core/database.py` |
 | Envio C-STORE (SCU) | destino/célula VOXEL | `app/transfer/manager.py`, `app/cloud/connectors.py` |
 | UI/API administrativa | `127.0.0.1:8765` | `app/api/server.py`, `frontend/` |
+| Worklist (MWL/MPPS no SCP, HL7 MLLP, MWL de origem) | `4242` + MLLP `2575` (desligado) | `app/worklist/`, `docs/worklist.md` |
+| Ícone de status na bandeja | sessão do usuário | `app/tray.py` (`VOXELTray.exe`) |
 | Segredos | DPAPI (Windows) / Fernet só em dev | `app/security/secrets.py` |
 | VOXEL VPN (WireGuard) | serviço `WireGuardTunnel$VOXELVPN`, `ProgramData\VOXEL\Router\vpn` | `app/vpn/wireguard.py` |
 | Serviços Windows | `VOXELRouter`, `VOXELOrthanc` | `app/service_main.py`, `app/orthanc/service_main.py` |

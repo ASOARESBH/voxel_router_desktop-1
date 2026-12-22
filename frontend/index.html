@@ -94,6 +94,7 @@
         <button class="nav-item" data-page="queue">Fila de transmissão</button>
         <button class="nav-item" data-page="dicom">DICOM local</button>
         <button class="nav-item" data-page="modalities">Modalidades</button>
+        <button class="nav-item" data-page="worklist">Worklist</button>
         <button class="nav-item" data-page="vpn">VOXEL VPN</button>
         <button class="nav-item" data-page="destinations">VOXEL Cloud e destinos</button>
         <button class="nav-item" data-page="non-dicom">Integração · Non-DICOM</button>
@@ -128,6 +129,59 @@
         <div class="panel learning-panel"><div class="panel-heading"><div><p class="eyebrow">IDENTIFICAÇÃO ASSISTIDA</p><h2>Últimas recusas e modo aprendizado</h2></div><span id="learning-status" class="badge neutral">DESLIGADO</span></div><p class="helper">As recusas abaixo são sempre registradas (as 50 mais recentes, agrupadas por AE, IP e motivo). Ligado, o modo aprendizado também registra C-ECHO de origens não cadastradas e desliga sozinho no prazo escolhido. Cadastrar uma origem é sempre uma ação sua: <strong>nada é liberado automaticamente</strong>.</p><div class="button-row"><select id="learning-hours" aria-label="Duração do modo aprendizado"><option value="1">1 hora</option><option value="4">4 horas</option><option value="8">8 horas</option><option value="24">24 horas</option></select><button class="primary" id="learning-enable">LIGAR</button><button class="secondary" id="learning-disable">DESLIGAR</button></div><div class="table-wrap"><table><thead><tr><th>Calling AE</th><th>IP de origem</th><th>Called AE</th><th>Motivo</th><th>Tentativas</th><th>Última</th><th>Ações</th></tr></thead><tbody id="attempts-table"></tbody></table></div></div>
       </section>
 
+      <section id="worklist-page" class="page">
+        <div class="health-grid" id="worklist-health"></div>
+        <div class="metric-grid" id="worklist-counts"></div>
+        <div class="panel"><div class="panel-heading"><div><p class="eyebrow">PEDIDOS DE EXAME</p><h2>Worklist das modalidades</h2></div><button class="primary" id="add-worklist">NOVO PEDIDO</button></div>
+          <p class="helper">A modalidade consulta esta lista por <strong>C-FIND MWL</strong> no AE e na porta do Router, com o AE de envio ou o AE de worklist cadastrado em Modalidades. Só aparecem pedidos <strong>agendados</strong>; quando o equipamento avisa por <strong>MPPS</strong>, o pedido passa a "em andamento" e depois "concluído". Pedidos do HIS/RIS só podem ser corrigidos na origem.</p>
+          <form id="worklist-filter" class="filter-row"><label>De<input name="date_from" type="date"></label><label>Até<input name="date_to" type="date"></label><label>Modalidade<select name="modality"></select></label><label>Status<select name="status_filter"><option value="">Todos</option><option value="SCHEDULED">Agendado</option><option value="IN_PROGRESS">Em andamento</option><option value="COMPLETED">Concluído</option><option value="DISCONTINUED">Interrompido</option><option value="CANCELLED">Cancelado</option></select></label><label>Busca<input name="q" maxlength="64" placeholder="Accession, prontuário ou nome"></label><button class="secondary" type="submit">FILTRAR</button></form>
+          <div class="table-wrap"><table><thead><tr><th>Agendado</th><th>Accession</th><th>Paciente</th><th>Modalidade</th><th>Estação</th><th>Procedimento</th><th>Origem</th><th>Status</th><th>Ações</th></tr></thead><tbody id="worklist-table"></tbody></table></div>
+        </div>
+        <p id="worklist-result" class="queue-backlog" role="status" hidden></p>
+        <form id="worklist-config">
+          <div class="two-column">
+            <article class="panel"><p class="eyebrow">MODALIDADES</p><h2>Worklist DICOM e MPPS</h2>
+              <label class="checkbox-label"><input name="enabled" type="checkbox"> Atender worklist (C-FIND MWL) das modalidades cadastradas</label>
+              <label class="checkbox-label"><input name="mpps_enabled" type="checkbox"> Receber MPPS (andamento e conclusão do exame)</label>
+              <label>Guardar pedidos por (dias após a data agendada)<input name="retention_days" type="number" min="1" max="90"></label>
+              <hr><p class="eyebrow">WORKLIST DE ORIGEM (RIS COM MWL)</p>
+              <p class="helper">O Router consulta a worklist DICOM do RIS (C-FIND) e guarda uma cópia: as modalidades continuam com a lista mesmo com o RIS fora do ar. O Calling AE usado é o AE de saída do Router.</p>
+              <label class="checkbox-label"><input name="upstream_enabled" type="checkbox"> Sincronizar com a worklist de origem</label>
+              <label>AE da worklist de origem<input name="upstream_ae_title" maxlength="16"></label>
+              <label>IP<input name="upstream_host" maxlength="45" placeholder="192.168.0.10"></label>
+              <label>Porta<input name="upstream_port" type="number" min="1" max="65535"></label>
+              <label>Filtrar modalidade (vazio = todas)<input name="upstream_modality" maxlength="16"></label>
+              <label>Filtrar AE da estação (vazio = todas)<input name="upstream_station_ae" maxlength="16"></label>
+              <label>Dias à frente<input name="upstream_days_ahead" type="number" min="0" max="7"></label>
+              <label>Sincronizar a cada (minutos)<input name="upstream_sync_minutes" type="number" min="1" max="1440"></label>
+              <div class="button-row"><button class="secondary" type="button" id="worklist-echo">TESTAR C-ECHO</button><button class="secondary" type="button" id="worklist-sync">SINCRONIZAR AGORA</button></div>
+            </article>
+            <article class="panel"><p class="eyebrow">HIS / RIS</p><h2>Receptor HL7 v2 (MLLP)</h2>
+              <p class="helper">Recebe <strong>ORM^O01</strong>, <strong>OMI^O23</strong> e <strong>OMG^O19</strong> (novo, alteração, cancelamento, interrupção e status do pedido) e <strong>ADT^A08/A31/A40</strong> (correção e unificação de paciente). Toda mensagem recebe ACK. Só os IPs liberados conectam. A porta precisa ser liberada no firewall do Windows pela TI da clínica (o instalador libera só a 4242).</p>
+              <label class="checkbox-label"><input name="hl7_enabled" type="checkbox"> Ligar o receptor HL7</label>
+              <label>Porta MLLP<input name="hl7_port" type="number" min="1" max="65535"></label>
+              <label>Endereço de escuta (0.0.0.0 = todas as interfaces)<input name="hl7_bind_host" maxlength="45"></label>
+              <label>IPs ou faixas CIDR do HIS/RIS liberados (um por linha)<textarea name="hl7_allowed_sources" rows="3"></textarea></label>
+              <label>AE da estação quando o pedido não informa<input name="hl7_default_station_ae" maxlength="16"></label>
+              <label>Tamanho máximo da mensagem (KB)<input name="hl7_max_message_kb" type="number" min="16" max="4096"></label>
+              <p class="eyebrow">ONDE CADA DADO VEM NA MENSAGEM</p>
+              <p class="helper">Padrão: accession OBR-18, modalidade OBR-24, AE da estação OBR-21, data/hora OBR-36 (ou TQ1-7, ORC-7), UID do estudo ZDS-1. Com segmento IPC (OMI), ele tem prioridade. Altere só se o HIS/RIS usar outros campos.</p>
+              <div id="hl7-mapping" class="form-grid"></div>
+            </article>
+          </div>
+          <div class="button-row"><button class="primary" type="submit">SALVAR CONFIGURAÇÃO DA WORKLIST</button></div>
+        </form>
+        <div class="panel"><div class="panel-heading"><div><p class="eyebrow">DIAGNÓSTICO</p><h2>Mensagens HL7 recebidas</h2></div></div><p class="helper">Só metadados (tipo, ID de controle e resultado). O conteúdo das mensagens não é guardado.</p><div class="table-wrap"><table><thead><tr><th>Recebida</th><th>Origem</th><th>Tipo</th><th>ID de controle</th><th>ACK</th><th>Resultado</th></tr></thead><tbody id="hl7-table"></tbody></table></div></div>
+        <div class="panel"><p class="eyebrow">PROTOCOLOS</p><h2>Comunicação prevista</h2><table><thead><tr><th>Fluxo</th><th>Protocolo</th><th>Situação</th></tr></thead><tbody>
+          <tr><td>Modalidade → Router (lista de pedidos)</td><td>DICOM C-FIND Modality Worklist</td><td>Disponível</td></tr>
+          <tr><td>Modalidade → Router (andamento do exame)</td><td>DICOM MPPS (N-CREATE / N-SET)</td><td>Disponível</td></tr>
+          <tr><td>HIS/RIS → Router (pedidos e pacientes)</td><td>HL7 v2.x por MLLP (ORM, OMI, OMG, ADT)</td><td>Disponível</td></tr>
+          <tr><td>RIS com worklist DICOM → Router</td><td>DICOM C-FIND MWL (sincronização)</td><td>Disponível</td></tr>
+          <tr><td>Cadastro sem HIS/RIS</td><td>Painel do Router</td><td>Disponível</td></tr>
+          <tr><td>Router → HIS/RIS (status do exame)</td><td>HL7 ORM/OMI de status, encaminhamento de MPPS</td><td>Previsto (próxima etapa)</td></tr>
+          <tr><td>HIS/RIS moderno → Router</td><td>HL7 FHIR R4 (ServiceRequest / ImagingStudy)</td><td>Previsto (exige endpoint HTTPS na rede da clínica)</td></tr>
+        </tbody></table></div>
+      </section>
       <section id="vpn-page" class="page"><div class="two-column"><article class="panel"><p class="eyebrow">TÚNEL WIREGUARD</p><h2>Estado da VOXEL VPN</h2><div id="vpn-status"></div><hr><h3>1. Chave desta máquina</h3><p class="helper">A chave privada é gerada aqui e nunca sai desta máquina. Envie ao VOXEL somente a chave pública abaixo.</p><div class="action-group"><button class="primary" id="vpn-generate" type="button">GERAR CHAVES</button><button class="secondary" id="vpn-rotate" type="button">TROCAR CHAVES</button><button class="secondary" id="vpn-copy" type="button">COPIAR CHAVE PÚBLICA</button></div><p><code id="vpn-public-key">—</code></p><hr><button class="secondary" id="vpn-remove" type="button">REMOVER TÚNEL VOXELVPN</button><p class="helper">Remove só o túnel do VOXEL; o WireGuard e outros túneis desta máquina continuam.</p></article><article class="panel"><p class="eyebrow">KIT VPN-ONLY</p><h2>2. Importar kit do VOXEL PACS</h2><p class="helper">Copie os valores do kit enviado pelo VOXEL. Não existe campo de chave privada: nunca cole a chave privada em lugar nenhum.</p><form id="vpn-kit-form"><label>Endereço desta máquina no túnel (/32)<input name="address" placeholder="10.200.10.10/32" required></label><label>Chave pública do concentrador VOXEL<input name="gateway_public_key" minlength="44" maxlength="44" required></label><label>Endpoint (host:porta)<input name="endpoint" placeholder="vpn.voxelpacs.com.br:51820" required></label><label>AllowedIPs<input name="allowed_ips" value="10.200.10.1/32" required></label><label>PersistentKeepalive (s)<input name="keepalive" type="number" min="10" max="120" value="25" required></label><label>Host DICOM VOXEL<input name="destination_host" value="10.200.10.1" required></label><label>Porta DICOM VOXEL<input name="destination_port" type="number" min="1" max="65535" value="4242" required></label><label>Called AE (destino)<input name="called_ae" maxlength="16" required></label><label>Calling AE (origem autorizada)<input name="calling_ae" maxlength="16" required></label><button class="primary" type="submit">APLICAR KIT</button></form><p class="helper">Depois de aplicar: o destino "VOXEL PACS (VPN)" é criado PAUSADO. Vá em VOXEL Cloud e destinos, execute TESTAR C-ECHO e só então habilite.</p></article></div></section>
       <section id="destinations-page" class="page"><div class="panel"><div class="panel-heading"><div><p class="eyebrow">TRANSMISSÃO SEGURA</p><h2>VOXEL Cloud e destinos</h2></div><button class="primary" id="add-destination">ADICIONAR DESTINO</button></div><p class="helper" id="destinations-help">Todo destino novo nasce PAUSADO. Só é possível habilitá-lo depois de um C-ECHO com sucesso; mudar AE, host, porta ou TLS exige novo teste.</p><div class="table-wrap"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Endpoint / DICOM</th><th>TLS</th><th>Prioridade</th><th>Último C-ECHO</th><th>Status</th><th>Ações</th></tr></thead><tbody id="destinations-table"></tbody></table></div></div></section>
 

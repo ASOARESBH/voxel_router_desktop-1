@@ -13,6 +13,7 @@ from app.core.logging import get_logger
 from app.dicom.ingest import DicomIngestor
 from app.dicom.commitment import StorageCommitmentService
 from app.dicom.scp import DicomScp
+from app.worklist.service import WorklistService
 from app.monitoring.health import HealthMonitor, storage_status
 from app.non_dicom.worker import NonDicomWorker
 from app.orthanc.client import OrthancClient
@@ -61,6 +62,8 @@ class RouterEngine:
             self.scp.access.is_allowed,
             int(self.settings.get("dicom", "association_timeout_seconds", default=15)),
         )
+        self.worklist = WorklistService(self.settings, self.database, self.scp.access.is_allowed_worklist)
+        self.scp.worklist = self.worklist
         self.queue = QueueManager(
             self.database,
             list(self.settings.get("queue", "retry_delays_seconds", default=[30, 120, 300, 900])),
@@ -99,6 +102,7 @@ class RouterEngine:
             "reconciliacao": self._reconcile_loop,
             "retencao": self._retention_loop,
             "vigia_conexao": self.link.run,
+            "worklist": self.worklist.run,
         }
         self._workers = {name: asyncio.create_task(self._supervise(name, factory)) for name, factory in workers.items()}
         self._tasks = list(self._workers.values())

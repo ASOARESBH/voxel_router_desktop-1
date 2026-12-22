@@ -31,6 +31,9 @@ from app.monitoring.network import local_ipv4_addresses
 from app.queue.manager import QueueStateError
 from app.security.secrets import SecretStoreError, WindowsSecretStore
 from app.vpn.wireguard import VpnError, VpnKit, allowed_ips, client_address, endpoint, wireguard_key
+from app.worklist.hl7 import valid_mapping
+from app.worklist.store import STATUSES as WORKLIST_STATUSES
+from app.worklist.store import WorklistError
 
 LOGGER = get_logger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -75,11 +78,18 @@ class NodePayload(BaseModel):
     manufacturer: str | None = Field(default=None, max_length=128)
     location: str | None = Field(default=None, max_length=128)
     enabled: bool = True
+    # AE que a modalidade usa no C-FIND da worklist/MPPS, quando diferente do AE de envio.
+    worklist_ae_title: str | None = Field(default=None, max_length=16)
 
     @field_validator("ae_title")
     @classmethod
     def validate_ae_title(cls, value: str) -> str:
         return normalize_ae_title(value)
+
+    @field_validator("worklist_ae_title")
+    @classmethod
+    def validate_worklist_ae_title(cls, value: str | None) -> str | None:
+        return normalize_ae_title(value) if value and value.strip() else None
 
     @field_validator("host")
     @classmethod
@@ -92,6 +102,47 @@ class NodePayload(BaseModel):
     def validate_modality(cls, value: str | None) -> str | None:
         # Lista fechada é conferida no endpoint: registros antigos com texto livre continuam editáveis.
         return normalize_modality(value)
+
+
+class WorklistItemPayload(BaseModel):
+    accession_number: str = Field(min_length=1, max_length=16)
+    patient_id: str = Field(min_length=1, max_length=64)
+    patient_name: str = Field(min_length=1, max_length=64)
+    patient_birth_date: str | None = Field(default=None, max_length=10)
+    patient_sex: str | None = Field(default=None, max_length=1)
+    modality: str = Field(min_length=1, max_length=16)
+    station_ae_title: str | None = Field(default=None, max_length=16)
+    station_name: str | None = Field(default=None, max_length=16)
+    scheduled_date: str | None = Field(default=None, max_length=10)
+    scheduled_time: str | None = Field(default=None, max_length=8)
+    procedure_code: str | None = Field(default=None, max_length=16)
+    procedure_description: str | None = Field(default=None, max_length=64)
+    referring_physician: str | None = Field(default=None, max_length=64)
+
+
+class WorklistStatusPayload(BaseModel):
+    status: str = Field(pattern="^(SCHEDULED|IN_PROGRESS|COMPLETED|DISCONTINUED|CANCELLED)$")
+
+
+class WorklistConfigPayload(BaseModel):
+    enabled: bool | None = None
+    mpps_enabled: bool | None = None
+    retention_days: int | None = Field(default=None, ge=1, le=90)
+    hl7_enabled: bool | None = None
+    hl7_bind_host: str | None = Field(default=None, max_length=45)
+    hl7_port: int | None = Field(default=None, ge=1, le=65535)
+    hl7_allowed_sources: list[str] | None = Field(default=None, max_length=32)
+    hl7_max_message_kb: int | None = Field(default=None, ge=16, le=4096)
+    hl7_default_station_ae: str | None = Field(default=None, max_length=16)
+    hl7_mapping: dict[str, str] | None = None
+    upstream_enabled: bool | None = None
+    upstream_ae_title: str | None = Field(default=None, max_length=16)
+    upstream_host: str | None = Field(default=None, max_length=45)
+    upstream_port: int | None = Field(default=None, ge=1, le=65535)
+    upstream_modality: str | None = Field(default=None, max_length=16)
+    upstream_station_ae: str | None = Field(default=None, max_length=16)
+    upstream_days_ahead: int | None = Field(default=None, ge=0, le=7)
+    upstream_sync_minutes: int | None = Field(default=None, ge=1, le=1440)
 
 
 class LearningModePayload(BaseModel):
@@ -538,8 +589,8 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
         try:
             with database.transaction() as connection:
                 cursor = connection.execute(
-                    "INSERT INTO dicom_nodes(name, description, ae_title, host, port, modality, manufacturer, location, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (fields["name"], fields.get("description"), fields["ae_title"], fields["host"], fields["port"], fields.get("modality"), fields.get("manufacturer"), fields.get("location"), int(bool(fields.get("enabled", True)))),
+                    "INSERT INTO dicom_nodes(name, description, ae_title, host, port, modality, manufacturer, location, enabled, worklist_ae_title) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (fields["name"], fields.get("description"), fields["ae_title"], fields["host"], fields["port"], fields.get("modality"), fields.get("manufacturer"), fields.get("location"), int(bool(fields.get("enabled", True))), fields.get("worklist_ae_title")),
                 )
                 return int(cursor.lastrowid)
         except sqlite3.IntegrityError as exc:
@@ -570,7 +621,10 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
                 if before is None:
                     raise HTTPException(status.HTTP_404_NOT_FOUND, "Modalidade não encontrada")
                 require_known_modality(fields["modality"], before["modality"])
-                connection.execute("UPDATE dicom_nodes SET name=?, description=?, ae_title=?, host=?, port=?, modality=?, manufacturer=?, location=?, enabled=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (*fields.values(), node_id))
+                connection.execute(
+                    "UPDATE dicom_nodes SET name=?, description=?, ae_title=?, host=?, port=?, modality=?, manufacturer=?, location=?, enabled=?, worklist_ae_title=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                    (*(fields[name] for name in ("name", "description", "ae_title", "host", "port", "modality", "manufacturer", "location", "enabled", "worklist_ae_title")), node_id),
+                )
         except sqlite3.IntegrityError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, "Já existe uma modalidade com esse nome") from exc
         auth.audit(int(user["id"]), "UPDATE_MODALITY", "DICOM_NODE", str(node_id), client_ip(request), "SUCCESS", f"antes:{node_audit(before)} depois:{node_audit(fields)}")
@@ -583,6 +637,131 @@ def create_app(engine: RouterEngine | None = None, start_engine: bool = False) -
                 raise HTTPException(status.HTTP_404_NOT_FOUND, "Modalidade não encontrada")
             connection.execute("DELETE FROM dicom_nodes WHERE id = ?", (node_id,))
         auth.audit(int(user["id"]), "DELETE_MODALITY", "DICOM_NODE", str(node_id), client_ip(request), "SUCCESS", node_audit(before))
+
+    # --- Worklist (MWL) -------------------------------------------------------------------
+    def worklist_service() -> Any:
+        return current_engine.worklist
+
+    def worklist_call(function: Any, *args: Any) -> Any:
+        try:
+            return function(*args)
+        except WorklistError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.get("/api/worklist")
+    async def worklist_list(
+        date_from: str | None = None,
+        date_to: str | None = None,
+        modality: str | None = None,
+        status_filter: str | None = None,
+        q: str | None = None,
+        limit: int = 200,
+        _: dict[str, Any] = Depends(configured_user),
+    ) -> list[dict[str, Any]]:
+        if status_filter and status_filter not in WORKLIST_STATUSES:
+            raise HTTPException(422, "Status inválido")
+        if q and len(q) > 64:
+            raise HTTPException(422, "Busca muito longa")
+        return worklist_call(worklist_service().store.list, date_from, date_to, modality, status_filter, q, limit)
+
+    @app.get("/api/worklist/status")
+    async def worklist_status(_: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        scp = current_engine.scp
+        return {**worklist_service().status(), "router_ae_title": scp.ae_title, "port": scp.port, "scp_worklist": scp.worklist_active, "scp_mpps": scp.mpps_active}
+
+    @app.post("/api/worklist/items", status_code=status.HTTP_201_CREATED)
+    async def worklist_create(payload: WorklistItemPayload, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, int]:
+        fields = payload.model_dump()
+        require_known_modality(normalize_modality(fields["modality"]))
+        item_id, created = worklist_call(worklist_service().store.upsert, "MANUAL", fields["accession_number"], fields)
+        if not created:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Já existe pedido manual com esse accession number")
+        auth.audit(int(user["id"]), "CREATE_WORKLIST_ITEM", "WORKLIST", str(item_id), client_ip(request), "SUCCESS", f"modalidade={fields['modality']}")
+        return {"id": item_id}
+
+    @app.put("/api/worklist/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+    async def worklist_update(item_id: int, payload: WorklistItemPayload, request: Request, user: dict[str, Any] = Depends(configured_user)) -> None:
+        current = worklist_service().store.get(item_id)
+        if current is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido não encontrado")
+        if current["source"] != "MANUAL":
+            # Pedido do HIS/RIS seria sobrescrito na próxima mensagem: a correção deve ser feita na origem.
+            raise HTTPException(status.HTTP_409_CONFLICT, "Pedido do HIS/RIS: corrija na origem (aqui só muda o status)")
+        fields = payload.model_dump()
+        if fields["accession_number"] != current["accession_number"]:
+            raise HTTPException(422, "O accession number não pode mudar")
+        require_known_modality(normalize_modality(fields["modality"]), current["modality"])
+        worklist_call(worklist_service().store.update_item, item_id, fields)
+        auth.audit(int(user["id"]), "UPDATE_WORKLIST_ITEM", "WORKLIST", str(item_id), client_ip(request), "SUCCESS")
+
+    @app.post("/api/worklist/items/{item_id}/status", status_code=status.HTTP_204_NO_CONTENT)
+    async def worklist_set_status(item_id: int, payload: WorklistStatusPayload, request: Request, user: dict[str, Any] = Depends(configured_user)) -> None:
+        if not worklist_call(worklist_service().store.set_status, item_id, payload.status):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido não encontrado")
+        auth.audit(int(user["id"]), "UPDATE_WORKLIST_STATUS", "WORKLIST", str(item_id), client_ip(request), "SUCCESS", payload.status)
+
+    @app.get("/api/worklist/config")
+    async def worklist_config(_: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        return worklist_service().config()
+
+    @app.put("/api/worklist/config")
+    async def worklist_save_config(payload: WorklistConfigPayload, request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        values = {key: value for key, value in payload.model_dump().items() if value is not None}
+        try:
+            for key in ("hl7_default_station_ae", "upstream_ae_title", "upstream_station_ae"):
+                if key in values:
+                    values[key] = normalize_ae_title(values[key]) if values[key].strip() else ""
+            for key in ("hl7_bind_host", "upstream_host"):
+                if key in values and values[key].strip():
+                    values[key] = str(ipaddress.IPv4Address(values[key].strip()))
+            if "hl7_allowed_sources" in values:
+                values["hl7_allowed_sources"] = [normalize_host_network(item) for item in values["hl7_allowed_sources"] if str(item).strip()]
+            if "hl7_mapping" in values:
+                values["hl7_mapping"] = valid_mapping(values["hl7_mapping"])
+            if "upstream_modality" in values and values["upstream_modality"].strip():
+                require_known_modality(normalize_modality(values["upstream_modality"]))
+                values["upstream_modality"] = normalize_modality(values["upstream_modality"])
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        merged = {**worklist_service().config(), **values}
+        if merged["hl7_enabled"] and not merged["hl7_allowed_sources"]:
+            raise HTTPException(422, "Para ligar o HL7, libere ao menos um IP/faixa do HIS/RIS")
+        if merged["hl7_enabled"] and int(merged["hl7_port"]) in (int(current_engine.scp.port), int(settings.get("api", "port", default=8765)), 8042):
+            raise HTTPException(422, "Porta HL7 em uso pelo Router ou pelo Orthanc")
+        if merged["upstream_enabled"] and not (merged["upstream_ae_title"] and merged["upstream_host"] and merged["upstream_port"]):
+            raise HTTPException(422, "Para sincronizar, informe AE, IP e porta da worklist de origem")
+        before = worklist_service().config()
+        # A seção "worklist" entra no router.json existente ao carregar (seções novas do padrão).
+        result = settings.update("worklist", values)
+        scp = current_engine.scp
+        if scp.running and (bool(merged["enabled"]) != scp.worklist_active or bool(merged["enabled"] and merged["mpps_enabled"]) != scp.mpps_active):
+            # Ligar/desligar worklist ou MPPS muda os contextos negociados: reinicia o SCP.
+            scp.stop()
+            scp.start()
+        hl7_keys = ("enabled", "hl7_enabled", "hl7_bind_host", "hl7_port", "hl7_allowed_sources", "hl7_max_message_kb", "hl7_default_station_ae", "hl7_mapping")
+        if any(before.get(key) != merged.get(key) for key in hl7_keys):
+            await worklist_service().apply_hl7_config()
+        changed = ",".join(sorted(key for key in values if before.get(key) != values[key]))
+        auth.audit(int(user["id"]), "UPDATE_WORKLIST_SETTINGS", "SETTINGS", "worklist", client_ip(request), "SUCCESS", changed[:300] or None)
+        return result
+
+    @app.post("/api/worklist/sync")
+    async def worklist_sync(request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        result = await asyncio.to_thread(worklist_service().sync_now)
+        return audited_test(user, request, "SYNC_WORKLIST", None, {"elapsed_ms": 0, **result})
+
+    @app.post("/api/worklist/upstream/echo")
+    async def worklist_upstream_echo(request: Request, user: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:
+        config = worklist_service().config()
+        if not (config["upstream_ae_title"] and config["upstream_host"] and config["upstream_port"]):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Informe AE, IP e porta da worklist de origem")
+        calling = outbound_ae_title(settings) or current_engine.scp.ae_title
+        result = await asyncio.to_thread(c_echo, calling, config["upstream_host"], int(config["upstream_port"]), config["upstream_ae_title"], diagnostic_timeout())
+        return audited_test(user, request, "TEST_WORKLIST_UPSTREAM_ECHO", None, result)
+
+    @app.get("/api/worklist/hl7")
+    async def worklist_hl7(_: dict[str, Any] = Depends(configured_user)) -> list[dict[str, Any]]:
+        return worklist_service().store.hl7_history()
 
     @app.get("/api/dicom/access")
     async def dicom_access(_: dict[str, Any] = Depends(configured_user)) -> dict[str, Any]:

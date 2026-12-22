@@ -1,4 +1,4 @@
-"""Servidor DICOM SCP para recepção local de C-ECHO e C-STORE."""
+"""Servidor DICOM SCP para recepção local de C-ECHO, C-STORE, worklist (C-FIND MWL) e MPPS."""
 
 from __future__ import annotations
 
@@ -10,12 +10,18 @@ from collections.abc import Callable
 from typing import Any
 
 from pynetdicom import AE, AllStoragePresentationContexts, VerificationPresentationContexts, evt
-from pynetdicom.sop_class import StorageCommitmentPushModel, Verification
+from pynetdicom.sop_class import (
+    ModalityPerformedProcedureStep,
+    ModalityWorklistInformationFind,
+    StorageCommitmentPushModel,
+    Verification,
+)
 
 from app.core.logging import get_logger
 from app.dicom.access import DicomAccessControl
 from app.dicom.commitment import StorageCommitmentService
 from app.dicom.ingest import DicomIngestor, DicomValidationError
+from app.worklist.service import WorklistService
 
 LOGGER = get_logger(__name__)
 
@@ -28,6 +34,7 @@ STATUS_NOT_AUTHORIZED = 0x0124
 STATUS_OUT_OF_RESOURCES = 0xA700
 # Tempo para o PDU de rejeição chegar ao requisitante antes de o socket ser fechado.
 REJECT_FLUSH_SECONDS = 0.1
+WORKLIST_SYNTAXES = {str(Verification), str(ModalityWorklistInformationFind), str(ModalityPerformedProcedureStep)}
 
 
 class DicomScp:
@@ -42,6 +49,7 @@ class DicomScp:
         bind_host: str = "0.0.0.0",
         accept_storage: Callable[[], bool] | None = None,
         commitment: StorageCommitmentService | None = None,
+        worklist: WorklistService | None = None,
     ) -> None:
         self.ingestor = ingestor
         self.ae_title = ae_title
@@ -54,6 +62,9 @@ class DicomScp:
         self.accept_storage = accept_storage
         self.commitment = commitment
         self.commitment_active = False
+        self.worklist = worklist
+        self.worklist_active = False
+        self.mpps_active = False
         self._server: Any | None = None
         self._lock = threading.Lock()
 
@@ -83,8 +94,18 @@ class DicomScp:
             if self.commitment_active:
                 ae.add_supported_context(StorageCommitmentPushModel)
                 handlers.append((evt.EVT_N_ACTION, self._handle_action))
+            # Worklist (C-FIND MWL) e MPPS: mesmo AE e porta; só negociados com a worklist habilitada.
+            self.worklist_active = self.worklist is not None and self.worklist.enabled()
+            self.mpps_active = self.worklist_active and self.worklist.mpps_enabled()
+            if self.worklist_active:
+                ae.add_supported_context(ModalityWorklistInformationFind)
+                handlers.append((evt.EVT_C_FIND, self.worklist.handle_find))
+            if self.mpps_active:
+                ae.add_supported_context(ModalityPerformedProcedureStep)
+                handlers.append((evt.EVT_N_CREATE, self.worklist.handle_mpps_create))
+                handlers.append((evt.EVT_N_SET, self.worklist.handle_mpps_set))
             self._server = ae.start_server((self.bind_host, self.port), block=False, evt_handlers=handlers)
-            LOGGER.info("dicom_scp_started", ae_title=self.ae_title, bind_host=self.bind_host, port=self.port, storage_commitment=self.commitment_active)
+            LOGGER.info("dicom_scp_started", ae_title=self.ae_title, bind_host=self.bind_host, port=self.port, storage_commitment=self.commitment_active, worklist=self.worklist_active, mpps=self.mpps_active)
 
     def stop(self) -> None:
         with self._lock:
@@ -116,6 +137,10 @@ class DicomScp:
                 self._reject(assoc, REJECT_CALLED_AE_NOT_RECOGNISED, "CALLED_AE", calling_ae, source_ip)
                 return
             if self.access.is_allowed(calling_ae, source_ip):
+                return
+            syntaxes = {str(context.abstract_syntax) for context in contexts}
+            worklist_only = bool(syntaxes) and syntaxes <= WORKLIST_SYNTAXES and not echo_only
+            if worklist_only and self.worklist_active and self.access.is_allowed_worklist(calling_ae, source_ip):
                 return
             if echo_only:
                 self.access.record_attempt(calling_ae, called_ae, source_ip, "ECHO_ONLY")

@@ -8,7 +8,7 @@ from typing import Any, Iterator
 
 from app.config.settings import AppPaths
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -306,6 +306,50 @@ CREATE TABLE IF NOT EXISTS storage_commitments (
 );
 CREATE INDEX IF NOT EXISTS idx_storage_commitments_recent ON storage_commitments(created_at);
 INSERT OR IGNORE INTO schema_migrations(version) VALUES (7);
+
+-- v9: Worklist (MWL) local. Pedidos vindos do HIS/RIS (HL7 v2 por MLLP), de uma worklist DICOM
+-- de origem (C-FIND) ou cadastrados no painel; servidos às modalidades por C-FIND MWL e
+-- atualizados por MPPS. Dados de paciente ficam só aqui (ProgramData, ACL do Windows), nunca em log.
+CREATE TABLE IF NOT EXISTS worklist_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source TEXT NOT NULL CHECK(source IN ('MANUAL','HL7','MWL')),
+    source_key TEXT NOT NULL,
+    accession_number TEXT NOT NULL,
+    patient_id TEXT NOT NULL,
+    patient_name TEXT NOT NULL,
+    patient_birth_date TEXT,
+    patient_sex TEXT,
+    modality TEXT NOT NULL,
+    station_ae_title TEXT,
+    station_name TEXT,
+    scheduled_date TEXT NOT NULL,
+    scheduled_time TEXT,
+    procedure_code TEXT,
+    procedure_description TEXT,
+    requested_procedure_id TEXT,
+    step_id TEXT NOT NULL,
+    referring_physician TEXT,
+    study_instance_uid TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'SCHEDULED' CHECK(status IN ('SCHEDULED','IN_PROGRESS','COMPLETED','DISCONTINUED','CANCELLED')),
+    mpps_uid TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(source, source_key)
+);
+CREATE INDEX IF NOT EXISTS idx_worklist_schedule ON worklist_items(status, scheduled_date, modality);
+CREATE INDEX IF NOT EXISTS idx_worklist_accession ON worklist_items(accession_number);
+
+-- Mensagens HL7 recebidas: só metadados para diagnóstico (tipo, ID de controle, resultado). Sem conteúdo.
+CREATE TABLE IF NOT EXISTS hl7_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_ip TEXT NOT NULL,
+    message_type TEXT,
+    control_id TEXT,
+    ack_code TEXT NOT NULL CHECK(ack_code IN ('AA','AE','AR')),
+    detail TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_hl7_messages_recent ON hl7_messages(created_at);
 """
 
 # v5: resultado do último C-ECHO por destino. `echo_target` guarda a identidade testada
@@ -360,6 +404,20 @@ def _migrate_queue_verify(connection: sqlite3.Connection) -> None:
         raise
 
 
+def _migrate_worklist(connection: sqlite3.Connection) -> None:
+    """Migration idempotente v9: AE da worklist por modalidade (muitas usam AE próprio para o C-FIND)."""
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(dicom_nodes)")}
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        if "worklist_ae_title" not in existing:
+            connection.execute("ALTER TABLE dicom_nodes ADD COLUMN worklist_ae_title TEXT")
+        connection.execute("INSERT OR IGNORE INTO schema_migrations(version) VALUES (9)")
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+
+
 class Database:
     def __init__(self, paths: AppPaths | None = None) -> None:
         self.paths = paths or AppPaths.from_environment()
@@ -380,6 +438,7 @@ class Database:
             connection.executescript(SCHEMA)
             _migrate_destination_echo(connection)
             _migrate_queue_verify(connection)
+            _migrate_worklist(connection)
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:

@@ -76,10 +76,10 @@
     scrollToTop();
     $$('.page').forEach(page => page.classList.toggle('active-page', page.id === `${name}-page`));
     $$('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === name));
-    const titles = { dashboard: ['OPERAÇÃO LOCAL', 'Dashboard'], monitoring: ['ESTUDOS RECEBIDOS', 'Monitoramento'], queue: ['STORE AND FORWARD', 'Fila de transmissão'], dicom: ['RECEPÇÃO DICOM', 'DICOM local'], modalities: ['NÓS REMOTOS', 'Modalidades'], vpn: ['TÚNEL SEGURO', 'VOXEL VPN'], destinations: ['TRANSMISSÃO SEGURA', 'VOXEL Cloud e destinos'], 'non-dicom': ['INTEGRAÇÃO', 'Non-DICOM Integration'], logs: ['OBSERVABILIDADE', 'Logs e auditoria'], settings: ['ADMINISTRAÇÃO', 'Configurações'] };
+    const titles = { dashboard: ['OPERAÇÃO LOCAL', 'Dashboard'], monitoring: ['ESTUDOS RECEBIDOS', 'Monitoramento'], queue: ['STORE AND FORWARD', 'Fila de transmissão'], dicom: ['RECEPÇÃO DICOM', 'DICOM local'], modalities: ['NÓS REMOTOS', 'Modalidades'], worklist: ['HIS · RIS · MODALIDADES', 'Worklist'], vpn: ['TÚNEL SEGURO', 'VOXEL VPN'], destinations: ['TRANSMISSÃO SEGURA', 'VOXEL Cloud e destinos'], 'non-dicom': ['INTEGRAÇÃO', 'Non-DICOM Integration'], logs: ['OBSERVABILIDADE', 'Logs e auditoria'], settings: ['ADMINISTRAÇÃO', 'Configurações'] };
     $('#page-kicker').textContent = titles[name][0];
     $('#page-title').textContent = titles[name][1];
-    ({ dashboard: loadDashboard, monitoring: loadStudies, queue: loadQueue, dicom: loadDicom, modalities: loadModalities, vpn: loadVpn, destinations: loadDestinations, 'non-dicom': loadNonDicom, logs: loadLogs, settings: loadSettings }[name])?.();
+    ({ dashboard: loadDashboard, monitoring: loadStudies, queue: loadQueue, dicom: loadDicom, modalities: loadModalities, worklist: loadWorklist, vpn: loadVpn, destinations: loadDestinations, 'non-dicom': loadNonDicom, logs: loadLogs, settings: loadSettings }[name])?.();
     requestAnimationFrame(scrollToTop);
   }
 
@@ -296,7 +296,7 @@
   // Explica a tentativa: AE diferente do cadastrado para o mesmo IP, ou Called AE que não é o do Router.
   function attemptHint(row, routerAe) {
     if (row.reason === 'CALLED_AE') {
-      const worklist = /worklist|mwl/i.test(`${row.called_ae} ${row.calling_ae}`) ? ' O Router não atende worklist (MWL): aponte a worklist do equipamento para o RIS/servidor de worklist.' : '';
+      const worklist = /worklist|mwl/i.test(`${row.called_ae} ${row.calling_ae}`) ? ` Para usar a worklist do Router, configure no equipamento o servidor de worklist com AE ${routerAe || 'do Router'} e cadastre o AE da worklist na modalidade.` : '';
       return `O equipamento chamou "${row.called_ae}". Para enviar exames, configure o destino com AE ${routerAe || 'do Router'}.${worklist}`;
     }
     const nodes = row.ip_registered_as || [];
@@ -341,7 +341,7 @@
   function modalityFields(row = {}) {
     const value = field => (row[field] === null || row[field] === undefined ? '' : escapeHtml(row[field]));
     const enabled = row.id === undefined || row.enabled ? 'checked' : '';
-    return `<label>Nome<input name="name" value="${value('name')}" required></label><label>Descrição<input name="description" value="${value('description')}"></label><label>AE Title<input name="ae_title" value="${value('ae_title')}" maxlength="16" required></label><label>IP ou faixa CIDR da modalidade<input name="host" value="${value('host')}" placeholder="192.168.0.50 ou 192.168.0.0/24" required></label><label>Porta da modalidade (devolução da confirmação de armazenamento)<input name="port" type="number" value="${row.port ?? 104}" min="1" max="65535" required></label><label>Modalidade${modalitySelect(row.modality)}</label><label>Fabricante<input name="manufacturer" value="${value('manufacturer')}"></label><label>Localização<input name="location" value="${value('location')}"></label><label class="checkbox-label"><input name="enabled" type="checkbox" ${enabled}> Ativa (habilitada para enviar exames)</label>`;
+    return `<label>Nome<input name="name" value="${value('name')}" required></label><label>Descrição<input name="description" value="${value('description')}"></label><label>AE Title (envio de exames)<input name="ae_title" value="${value('ae_title')}" maxlength="16" required></label><label>AE da worklist (opcional, se o equipamento consulta a worklist com outro AE)<input name="worklist_ae_title" value="${value('worklist_ae_title')}" maxlength="16"></label><label>IP ou faixa CIDR da modalidade<input name="host" value="${value('host')}" placeholder="192.168.0.50 ou 192.168.0.0/24" required></label><label>Porta da modalidade (devolução da confirmação de armazenamento)<input name="port" type="number" value="${row.port ?? 104}" min="1" max="65535" required></label><label>Modalidade${modalitySelect(row.modality)}</label><label>Fabricante<input name="manufacturer" value="${value('manufacturer')}"></label><label>Localização<input name="location" value="${value('location')}"></label><label class="checkbox-label"><input name="enabled" type="checkbox" ${enabled}> Ativa (habilitada para enviar exames)</label>`;
   }
 
   async function onModalitiesClick(event) {
@@ -358,7 +358,7 @@
         return;
       } else if (data.nodeToggle) {
         const row = state.modalities.find(item => String(item.id) === data.nodeToggle);
-        const payload = { name: row.name, description: row.description, ae_title: row.ae_title, host: row.host, port: row.port, modality: row.modality, manufacturer: row.manufacturer, location: row.location, enabled: !row.enabled };
+        const payload = { name: row.name, description: row.description, ae_title: row.ae_title, host: row.host, port: row.port, modality: row.modality, manufacturer: row.manufacturer, location: row.location, enabled: !row.enabled, worklist_ae_title: row.worklist_ae_title };
         await api(`/api/modalities/${row.id}`, { method: 'PUT', body: JSON.stringify(payload) });
       } else if (data.nodeDelete) {
         if (!confirm('Excluir esta modalidade? Ela deixará de poder enviar exames.')) return;
@@ -520,6 +520,106 @@
     }
   }
 
+  // --- Worklist ---------------------------------------------------------------------------
+  const WORKLIST_STATUS = { SCHEDULED: ['QUEUED', 'AGENDADO'], IN_PROGRESS: ['SENDING', 'EM ANDAMENTO'], COMPLETED: ['SENT', 'CONCLUÍDO'], DISCONTINUED: ['WARNING', 'INTERROMPIDO'], CANCELLED: ['CANCELLED', 'CANCELADO'] };
+  const WORKLIST_SOURCE = { MANUAL: 'Manual', HL7: 'HL7 (HIS/RIS)', MWL: 'Worklist de origem' };
+  const HL7_FIELDS = { accession: 'Accession number', modality: 'Modalidade', station_ae: 'AE da estação', scheduled: 'Data/hora agendada', study_uid: 'Study Instance UID' };
+  const formatDa = (da, tm) => da ? `${da.slice(6, 8)}/${da.slice(4, 6)}/${da.slice(0, 4)}${tm ? ` ${tm.slice(0, 2)}:${tm.slice(2, 4) || '00'}` : ''}` : '—';
+  const formatPn = (pn) => String(pn || '').split('^').filter(Boolean).join(' ');
+
+  async function loadWorklist() {
+    await ensureModalityCodes().catch(() => null);
+    const filter = $('#worklist-filter');
+    if (!filter.elements.date_from.value) filter.elements.date_from.value = new Date().toISOString().slice(0, 10);
+    if (!filter.elements.modality.options.length) filter.elements.modality.innerHTML = `<option value="">Todas</option>${(state.modalityCodes || []).map(item => `<option value="${escapeHtml(item.code)}">${escapeHtml(item.code)}</option>`).join('')}`;
+    const [status, config, hl7] = await Promise.all([api('/api/worklist/status'), api('/api/worklist/config'), api('/api/worklist/hl7')]);
+    state.worklistConfig = config;
+    const cards = [
+      ['WORKLIST DICOM (MWL)', status.scp_worklist ? 'ONLINE' : 'OFFLINE', `AE ${status.router_ae_title} · porta ${status.port}`],
+      ['MPPS', status.scp_mpps ? 'ONLINE' : 'OFFLINE', 'Andamento do exame'],
+      ['RECEPTOR HL7', status.hl7.running ? 'ONLINE' : status.hl7.enabled ? 'ERROR' : 'OFFLINE', status.hl7.error || `MLLP porta ${status.hl7.port}`],
+      ['WORKLIST DE ORIGEM', !status.upstream.enabled ? 'OFFLINE' : status.upstream.last_sync?.ok ? 'ONLINE' : status.upstream.last_sync ? 'ERROR' : 'WARNING', status.upstream.last_sync?.message || (status.upstream.enabled ? 'Aguardando a primeira sincronização' : 'Desligada')],
+    ];
+    $('#worklist-health').innerHTML = cards.map(([name, value, extra]) => `<article class="health-card ${/OFFLINE|ERROR/.test(value) ? 'error' : /WARNING/.test(value) ? 'warning' : ''}"><p>${name}</p><strong><span class="status-dot ${value === 'ONLINE' ? 'online' : ''}"></span> ${escapeHtml(value === 'OFFLINE' ? 'DESLIGADO' : statusLabel(value))}</strong><small>${escapeHtml(extra)}</small></article>`).join('');
+    const counts = status.counts || {};
+    $('#worklist-counts').innerHTML = [['AGENDADOS HOJE', counts.today], ['AGENDADOS (TOTAL)', counts.scheduled], ['EM ANDAMENTO', counts.in_progress], ['CONCLUÍDOS HOJE', counts.completed_today]].map(([name, value]) => `<article class="metric-card"><p>${name}</p><strong>${value ?? 0}</strong></article>`).join('');
+    fillWorklistConfig(config);
+    $('#hl7-table').innerHTML = hl7.length ? hl7.map(row => `<tr><td>${escapeHtml(formatUtc(row.created_at))}</td><td>${escapeHtml(row.source_ip)}</td><td>${escapeHtml(row.message_type || '—')}</td><td>${escapeHtml(row.control_id || '—')}</td><td>${badge(row.ack_code === 'AA' ? 'SUCCESS' : 'ERROR', row.ack_code)}</td><td>${escapeHtml(row.detail || '')}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-cell">Nenhuma mensagem HL7 recebida.</td></tr>';
+    await loadWorklistItems();
+  }
+
+  async function loadWorklistItems() {
+    const form = $('#worklist-filter');
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) if (value) params.set(key, value);
+    const rows = await api(`/api/worklist?${params}`);
+    state.worklist = rows;
+    $('#worklist-table').innerHTML = rows.length ? rows.map(row => {
+      const [cls, label] = WORKLIST_STATUS[row.status] || ['NEUTRAL', row.status];
+      const actions = [row.source === 'MANUAL' ? `<button class="secondary" data-wl-edit="${row.id}">EDITAR</button>` : '', row.status === 'SCHEDULED' ? `<button class="secondary" data-wl-status="CANCELLED" data-wl-id="${row.id}">CANCELAR</button><button class="secondary" data-wl-status="COMPLETED" data-wl-id="${row.id}">CONCLUIR</button>` : `<button class="secondary" data-wl-status="SCHEDULED" data-wl-id="${row.id}">REAGENDAR</button>`].join('');
+      return `<tr><td>${escapeHtml(formatDa(row.scheduled_date, row.scheduled_time))}</td><td>${escapeHtml(row.accession_number)}</td><td>${escapeHtml(formatPn(row.patient_name))}<br><small>${escapeHtml(row.patient_id)}</small></td><td>${escapeHtml(row.modality)}</td><td>${escapeHtml(row.station_ae_title || 'Qualquer')}</td><td>${escapeHtml(row.procedure_description || '—')}</td><td>${escapeHtml(WORKLIST_SOURCE[row.source] || row.source)}</td><td>${badge(cls, label)}</td><td><div class="action-group">${actions}</div></td></tr>`;
+    }).join('') : '<tr><td colspan="9" class="empty-cell">Nenhum pedido para o filtro escolhido.</td></tr>';
+  }
+
+  function worklistFields(row = {}) {
+    const value = field => (row[field] === null || row[field] === undefined ? '' : escapeHtml(row[field]));
+    const date = row.scheduled_date ? `${row.scheduled_date.slice(0, 4)}-${row.scheduled_date.slice(4, 6)}-${row.scheduled_date.slice(6, 8)}` : new Date().toISOString().slice(0, 10);
+    const time = row.scheduled_time ? `${row.scheduled_time.slice(0, 2)}:${row.scheduled_time.slice(2, 4) || '00'}` : '';
+    const birth = row.patient_birth_date ? `${row.patient_birth_date.slice(0, 4)}-${row.patient_birth_date.slice(4, 6)}-${row.patient_birth_date.slice(6, 8)}` : '';
+    const sex = ['', 'F', 'M', 'O'].map(code => `<option value="${code}" ${String(row.patient_sex || '') === code ? 'selected' : ''}>${{ '': '—', F: 'Feminino', M: 'Masculino', O: 'Outro' }[code]}</option>`).join('');
+    return `<label>Accession number<input name="accession_number" value="${value('accession_number')}" maxlength="16" ${row.id ? 'readonly' : ''} required></label><label>Nome do paciente (SOBRENOME^NOME)<input name="patient_name" value="${value('patient_name')}" maxlength="64" required></label><label>ID do paciente (prontuário)<input name="patient_id" value="${value('patient_id')}" maxlength="64" required></label><label>Data de nascimento<input name="patient_birth_date" type="date" value="${birth}"></label><label>Sexo<select name="patient_sex">${sex}</select></label><label>Modalidade${modalitySelect(row.modality)}</label><label>AE da estação (vazio = qualquer equipamento da modalidade)<input name="station_ae_title" value="${value('station_ae_title')}" maxlength="16"></label><label>Data agendada<input name="scheduled_date" type="date" value="${date}" required></label><label>Hora<input name="scheduled_time" type="time" value="${time}"></label><label>Código do procedimento<input name="procedure_code" value="${value('procedure_code')}" maxlength="16"></label><label>Descrição do procedimento<input name="procedure_description" value="${value('procedure_description')}" maxlength="64"></label><label>Médico solicitante<input name="referring_physician" value="${value('referring_physician')}" maxlength="64"></label>`;
+  }
+
+  function fillWorklistConfig(config) {
+    const form = $('#worklist-config');
+    for (const input of form.elements) {
+      if (!input.name || input.name.startsWith('map_')) continue;
+      const current = config[input.name];
+      if (input.type === 'checkbox') input.checked = Boolean(current);
+      else if (input.name === 'hl7_allowed_sources') input.value = (current || []).join('\n');
+      else input.value = current ?? '';
+    }
+    const mapping = config.hl7_mapping || {};
+    $('#hl7-mapping').innerHTML = Object.entries(HL7_FIELDS).map(([key, label]) => `<label>${label}<input name="map_${key}" value="${escapeHtml(mapping[key] || '')}" placeholder="ex.: OBR-18" maxlength="12"></label>`).join('');
+  }
+
+  function worklistConfigPayload() {
+    const form = $('#worklist-config');
+    const payload = { hl7_mapping: {} };
+    for (const input of form.elements) {
+      if (!input.name) continue;
+      if (input.name.startsWith('map_')) payload.hl7_mapping[input.name.slice(4)] = input.value.trim();
+      else if (input.type === 'checkbox') payload[input.name] = input.checked;
+      else if (input.type === 'number') payload[input.name] = Number(input.value);
+      else if (input.name === 'hl7_allowed_sources') payload[input.name] = input.value.split(/[\s,;]+/).filter(Boolean);
+      else payload[input.name] = input.value.trim();
+    }
+    return payload;
+  }
+
+  function showWorklistResult(result) {
+    const box = $('#worklist-result');
+    box.hidden = false;
+    box.className = `queue-backlog ${result.ok ? '' : 'alert'}`;
+    box.textContent = `${result.ok ? 'OK' : 'FALHOU'} · ${result.message}`;
+  }
+
+  async function onWorklistClick(event) {
+    const data = event.target.dataset;
+    try {
+      if (data.wlEdit) {
+        const row = state.worklist.find(item => String(item.id) === data.wlEdit);
+        if (!row) return;
+        openModal(`Editar pedido ${row.accession_number}`, worklistFields(row), async values => { await api(`/api/worklist/items/${row.id}`, { method: 'PUT', body: JSON.stringify(values) }); await loadWorklist(); });
+      } else if (data.wlStatus) {
+        const labels = { CANCELLED: 'Cancelar este pedido? Ele some da worklist das modalidades.', COMPLETED: 'Marcar como concluído? Ele some da worklist das modalidades.', SCHEDULED: 'Voltar este pedido para agendado? Ele reaparece na worklist das modalidades.' };
+        if (!confirm(labels[data.wlStatus])) return;
+        await api(`/api/worklist/items/${data.wlId}/status`, { method: 'POST', body: JSON.stringify({ status: data.wlStatus }) });
+        await loadWorklist();
+      }
+    } catch (error) { alert(error.message); }
+  }
+
   function openModal(title, fields, save) {
     const dialog = $('#modal');
     $('#modal-title').textContent = title;
@@ -634,6 +734,12 @@
     $('#outbound-ae-form').addEventListener('submit', event => { event.preventDefault(); const value = new FormData(event.target).get('outbound_ae_title'); api('/api/settings/dicom', { method: 'PATCH', body: JSON.stringify({ values: { outbound_ae_title: value } }) }).then(() => { alert('AE de saída salvo. Destinos DICOM foram pausados se o valor mudou: teste o C-ECHO de novo.'); loadDicom(); }).catch(error => alert(error.message)); });
     $('#learning-enable').addEventListener('click', () => api('/api/dicom/learning', { method: 'POST', body: JSON.stringify({ hours: Number($('#learning-hours').value) }) }).then(loadModalities).catch(error => alert(error.message)));
     $('#learning-disable').addEventListener('click', () => api('/api/dicom/learning', { method: 'DELETE' }).then(loadModalities).catch(error => alert(error.message)));
+    $('#add-worklist').addEventListener('click', async () => { await ensureModalityCodes().catch(() => null); openModal('Novo pedido de exame', worklistFields(), async values => { await api('/api/worklist/items', { method: 'POST', body: JSON.stringify(values) }); await loadWorklist(); }); });
+    $('#worklist-filter').addEventListener('submit', async (event) => { event.preventDefault(); try { await loadWorklistItems(); } catch (error) { alert(error.message); } });
+    $('#worklist-table').addEventListener('click', onWorklistClick);
+    $('#worklist-config').addEventListener('submit', async (event) => { event.preventDefault(); try { await api('/api/worklist/config', { method: 'PUT', body: JSON.stringify(worklistConfigPayload()) }); showWorklistResult({ ok: true, message: 'Configuração da worklist salva.' }); await loadWorklist(); } catch (error) { showWorklistResult({ ok: false, message: error.message }); } });
+    $('#worklist-echo').addEventListener('click', async () => { try { showWorklistResult(await api('/api/worklist/upstream/echo', { method: 'POST' })); } catch (error) { showWorklistResult({ ok: false, message: error.message }); } });
+    $('#worklist-sync').addEventListener('click', async () => { try { showWorklistResult(await api('/api/worklist/sync', { method: 'POST' })); await loadWorklist(); } catch (error) { showWorklistResult({ ok: false, message: error.message }); } });
     $('#add-modality').addEventListener('click', async () => { await ensureModalityCodes().catch(() => null); openModal('Adicionar modalidade', modalityFields(), async values => { values.port = Number(values.port); await api('/api/modalities', { method: 'POST', body: JSON.stringify(values) }); await loadModalities(); }); });
     $('#add-destination').addEventListener('click', () => openModal('Adicionar destino DICOM', '<label>Nome<input name="name" required></label><label>AE Title do destino<input name="ae_title" maxlength="16" required></label><label>IP / Host<input name="host" required></label><label>Porta<input name="port" type="number" value="104" min="1" max="65535" required></label><label>Prioridade<select name="priority"><option value="1">CRÍTICA</option><option value="2">ALTA</option><option value="3" selected>NORMAL</option><option value="4">BAIXA</option></select></label><label class="checkbox-label"><input name="tls_enabled" type="checkbox"> TLS habilitado</label><p class="helper">Só destinos DICOM (C-STORE) são suportados. O destino será criado PAUSADO; depois, use TESTAR C-ECHO e HABILITAR.</p>', async values => { values.kind = 'DICOM'; values.tls_enabled = values.tls_enabled === 'on'; values.port = Number(values.port); values.priority = Number(values.priority); await api('/api/destinations', { method: 'POST', body: JSON.stringify(values) }); await loadDestinations(); }));
     $('#settings-system').addEventListener('submit', event => { event.preventDefault(); const form = new FormData(event.target); api('/api/settings/system', { method: 'PATCH', body: JSON.stringify({ values: Object.fromEntries(form) }) }).then(() => alert('Configurações salvas.')).catch(error => alert(error.message)); });

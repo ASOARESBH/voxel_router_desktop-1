@@ -78,6 +78,23 @@ class DicomAccessControl:
                 continue
         return False
 
+    def is_allowed_worklist(self, calling_ae: str, source_ip: str) -> bool:
+        """Worklist/MPPS: aceita o AE de envio ou o AE de worklist da modalidade (muitas usam AE próprio)."""
+        if self.is_allowed(calling_ae, source_ip):
+            return True
+        address = _source_address(source_ip)
+        ae_title = str(calling_ae or "").strip()
+        if address is None or not ae_title:
+            return False
+        rows = self.database.query_all("SELECT host FROM dicom_nodes WHERE enabled = 1 AND TRIM(COALESCE(worklist_ae_title, '')) = ?", (ae_title,))
+        for row in rows:
+            try:
+                if address in ipaddress.ip_network(str(row["host"]).strip(), strict=False):
+                    return True
+            except ValueError:
+                continue
+        return False
+
     def node_counts(self) -> dict[str, int]:
         row = self.database.query_one("SELECT COUNT(*) AS total, COALESCE(SUM(enabled), 0) AS enabled FROM dicom_nodes")
         return {"total": int(row["total"]), "enabled": int(row["enabled"])}

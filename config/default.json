@@ -1,7 +1,7 @@
 {
   "system": {
     "application_name": "VOXEL ROUTER",
-    "version": "1.2.1",
+    "version": "1.3.0",
     "router_id": "",
     "equipment_name": "",
     "timezone": "America/Sao_Paulo",
@@ -84,6 +84,26 @@
     "router_id": "",
     "timeout_seconds": 15,
     "tls_enabled": true
+  },
+  "worklist": {
+    "enabled": true,
+    "mpps_enabled": true,
+    "retention_days": 7,
+    "hl7_enabled": false,
+    "hl7_bind_host": "0.0.0.0",
+    "hl7_port": 2575,
+    "hl7_allowed_sources": [],
+    "hl7_max_message_kb": 512,
+    "hl7_default_station_ae": "",
+    "hl7_mapping": {},
+    "upstream_enabled": false,
+    "upstream_ae_title": "",
+    "upstream_host": "",
+    "upstream_port": 104,
+    "upstream_modality": "",
+    "upstream_station_ae": "",
+    "upstream_days_ahead": 1,
+    "upstream_sync_minutes": 5
   },
   "vpn": {
     "public_key": "",
