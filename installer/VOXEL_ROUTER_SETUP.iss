@@ -3,13 +3,14 @@
 ; homologados, conferidos por SHA-256 (e Authenticode no MSI) em scripts\build_windows.ps1.
 #define AppName "VOXEL Router"
 #ifndef AppVersion
-  #define AppVersion "1.1.4"
+  #define AppVersion "1.2.0"
 #endif
 #define AppPublisher "VOXEL"
 #define RouterExeName "VOXELRouter.exe"
 #define RouterServiceExeName "VOXELRouterService.exe"
 #define OrthancServiceExeName "VOXELOrthancService.exe"
 #define DiagnosticsExeName "VOXELDiagnostics.exe"
+#define TrayExeName "VOXELTray.exe"
 #define RouterServiceName "VOXELRouter"
 #define OrthancServiceName "VOXELOrthanc"
 
@@ -44,6 +45,7 @@ Source: "..\dist\VOXELRouterService\*"; DestDir: "{app}"; Flags: recursesubdirs 
 Source: "..\dist\VOXELOrthancService\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "..\dist\VOXELDiagnostics\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "..\dist\VOXELResetAdmin\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "..\dist\VOXELTray\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "..\vendor\orthanc\*"; DestDir: "{app}\orthanc"; Flags: recursesubdirs ignoreversion; Check: ShouldCopyOrthancBinary
 Source: "..\config\default.json"; DestDir: "{commonappdata}\VOXEL\Router\config"; DestName: "router.json"; Flags: onlyifdoesntexist
 Source: "..\frontend\static\img\router.ico"; DestDir: "{app}\assets"; Flags: ignoreversion
@@ -67,15 +69,20 @@ Name: "{commonappdata}\VOXEL\Router\vpn"
 [Icons]
 Name: "{group}\VOXEL Router"; Filename: "http://127.0.0.1:8765"; IconFilename: "{app}\assets\router.ico"
 Name: "{autodesktop}\VOXEL Router"; Filename: "http://127.0.0.1:8765"; Tasks: desktopicon; IconFilename: "{app}\assets\router.ico"
+; Ícone na bandeja (verde = Router ativo, vermelho = parado): inicia com o Windows para todos os usuários.
+Name: "{commonstartup}\VOXES Router - status"; Filename: "{app}\{#TrayExeName}"; IconFilename: "{app}\assets\router.ico"
+Name: "{group}\Status na bandeja"; Filename: "{app}\{#TrayExeName}"; IconFilename: "{app}\assets\router.ico"
 Name: "{group}\Diagnóstico de instalação"; Filename: "{app}\{#DiagnosticsExeName}"; IconFilename: "{app}\assets\router.ico"
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDescription: "Atalhos adicionais:"
 
 [Run]
+Filename: "{app}\{#TrayExeName}"; Flags: nowait runasoriginaluser; Check: InstallVerified
 Filename: "http://127.0.0.1:8765"; Description: "Abrir Dashboard do VOXEL Router"; Flags: shellexec nowait postinstall skipifsilent; Check: InstallVerified
 
 [UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {#TrayExeName}"; Flags: runhidden waituntilterminated
 Filename: "sc.exe"; Parameters: "stop {#RouterServiceName}"; Flags: runhidden waituntilterminated
 Filename: "sc.exe"; Parameters: "stop {#OrthancServiceName}"; Flags: runhidden waituntilterminated
 Filename: "{app}\{#RouterServiceExeName}"; Parameters: "remove"; Flags: runhidden waituntilterminated; Check: RouterServiceExeExists
@@ -257,6 +264,7 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#RouterExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#DiagnosticsExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM VOXELResetAdmin.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#TrayExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 procedure LogExistingInstallation();

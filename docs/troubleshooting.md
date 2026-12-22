@@ -60,6 +60,14 @@ A partir da 1.1.3:
   permite C-FIND para o AE de saída do Router (liberar `AllowFind` para esse AE na célula). Pesquisa em
   Fila de transmissão (texto, status, conferência), com DETALHES de cada tentativa e VERIFICAR NO VOXEL.
 
+### Ícone VOXES vermelho ao lado do relógio (ou na aba do navegador)
+
+O ícone fica vermelho quando `GET http://127.0.0.1:8765/api/health` não responde (serviço `VOXELRouter`
+parado), quando a recepção DICOM (porta 4242) está desligada ou quando o Orthanc local não responde. A dica
+do ícone diz qual dos três. Verifique com `sc query VOXELRouter` e `sc query VOXELOrthanc` e, no painel,
+em Dashboard. O ícone continua verde com "VOXEL PACS desconectado" quando só o envio ao VOXEL está fora:
+os exames seguem sendo recebidos e ficam na fila. Se o ícone sumiu, abra "Status na bandeja" no menu Iniciar.
+
 ## Orthanc indisponível
 
 Verifique primeiro `sc query "VOXEL Orthanc Service"`, o caminho de storage e espaço livre. Confirme que `orthanc.json` foi gerado pela ferramenta do Router e que o serviço HTTP continua limitado ao host local. Credenciais internas do Orthanc ficam no DPAPI; não substitua o arquivo por configuração de exemplo com usuário e senha conhecidos.

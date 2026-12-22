@@ -4,20 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d1b2a">
-  <title>VOXEL ROUTER — DICOM Edge Router</title>
-  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <title>VOXES ROUTER — Roteamento e integração DICOM</title>
+  <link id="favicon" rel="icon" href="/assets/img/favicon.png" type="image/png">
   <link rel="stylesheet" href="/assets/css/router.css">
 </head>
 <body>
   <main id="login-view" class="login-layout" aria-busy="true">
-    <section class="login-brand" aria-label="VOXEL Router">
-      <img class="brand-logo" src="/assets/img/logo-voxel-pacs.png" width="1774" height="887" alt="VOXEL PACS — Smart Imaging. Secure Data. Better Care.">
-      <div class="brand-title"><span>VOXEL</span> ROUTER</div>
-      <p>DICOM Edge Router</p>
-      <p class="brand-subtitle">Secure DICOM Edge Router</p>
-      <div class="brand-trust"><span class="status-dot online"></span> Store · Queue · Transmit · Validate</div>
+    <section class="login-brand" aria-label="VOXES Router">
+      <div class="login-hero">
+        <img class="hero-mark" src="/assets/img/brand/voxes-mark.png" width="512" height="512" alt="">
+        <div class="brand-title"><span>VOXES</span> <em>ROUTER</em></div>
+        <p class="brand-subtitle">Roteamento e integração DICOM</p>
+      </div>
+      <div class="login-flow" aria-hidden="true">
+        <ul class="flow-sources"><li>TC</li><li>RM</li><li>RX</li><li>US</li><li>MG</li></ul>
+        <div class="flow-hub"><span></span><span></span><span></span></div>
+        <ul class="flow-targets"><li>PACS</li><li>HIS / RIS</li><li>CLOUD</li></ul>
+      </div>
+      <ul class="login-features">
+        <li><strong>Integração DICOM</strong><small>C-STORE, C-ECHO e Storage Commitment</small></li>
+        <li><strong>Roteamento inteligente</strong><small>Fila persistente com nova tentativa</small></li>
+        <li><strong>Alta disponibilidade</strong><small>Vigia de conexão e serviços supervisionados</small></li>
+        <li><strong>Segurança e confiabilidade</strong><small>VOXEL VPN e acesso só local</small></li>
+      </ul>
     </section>
     <section class="login-panel">
+      <img class="panel-logo" src="/assets/img/brand/logo-voxes-router.png" width="1400" height="332" alt="VOXES Router — PACS, telerradiologia, armazenamento, segurança">
       <div id="provision-form" hidden>
         <p class="eyebrow">PRIMEIRA CONFIGURAÇÃO</p>
         <h1>Provisionar administrador</h1>
@@ -32,7 +44,7 @@
       <p id="auth-checking" class="auth-checking" role="status">Verificando acesso local…</p>
       <div id="auth-form" hidden>
         <p class="eyebrow">ACESSO ADMINISTRATIVO LOCAL</p>
-        <h1>Entrar no Router</h1>
+        <h1>Acesse sua conta</h1>
         <p>Use a conta administrativa configurada para este equipamento.</p>
         <form id="form-login">
           <label>Usuário<input id="username" autocomplete="username" required></label>
@@ -69,13 +81,13 @@
         <button id="close-recovery" type="button" class="text-button">Voltar ao login</button>
       </div>
       <p id="login-message" class="form-message" role="alert"></p>
-      <footer>VOXEL ROUTER <span id="app-version"></span> · Interface local protegida</footer>
+      <footer>© 2026 <strong>VOXES ROUTER</strong> <span id="app-version"></span> · Interface local protegida</footer>
     </section>
   </main>
 
   <main id="app-view" class="application" hidden>
     <aside class="sidebar">
-      <div class="sidebar-brand"><span class="cube">V</span><div><strong>VOXEL ROUTER</strong><small>DICOM Edge Router</small></div></div>
+      <div class="sidebar-brand"><img class="sidebar-mark" src="/assets/img/brand/voxes-mark.png" width="40" height="40" alt=""><div><strong>VOXES ROUTER</strong><small>DICOM Edge Router</small></div></div>
       <nav aria-label="Navegação principal">
         <button class="nav-item active" data-page="dashboard">Dashboard</button>
         <button class="nav-item" data-page="monitoring">Monitoramento</button>
@@ -91,7 +103,7 @@
       <div class="sidebar-foot"><span id="router-id">Router ID: —</span><button id="logout" class="text-button">Sair</button></div>
     </aside>
     <section class="workspace">
-      <header class="topbar"><div><p class="eyebrow" id="page-kicker">OPERAÇÃO LOCAL</p><h1 id="page-title">Dashboard</h1></div><div class="topbar-status"><span class="status-dot online"></span><span id="router-status">ROUTER</span><span class="divider"></span><span id="clock"></span></div></header>
+      <header class="topbar"><div><p class="eyebrow" id="page-kicker">OPERAÇÃO LOCAL</p><h1 id="page-title">Dashboard</h1></div><div class="topbar-status"><span id="router-dot" class="status-dot online"></span><span id="router-status">ROUTER</span><span class="divider"></span><span id="clock"></span></div></header>
 
       <section id="dashboard-page" class="page active-page">
         <div class="health-grid" id="health-cards"></div>

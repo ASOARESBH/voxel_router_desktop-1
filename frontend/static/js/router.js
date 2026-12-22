@@ -139,6 +139,28 @@
     if (location.pathname !== path) history.replaceState(null, '', path);
   }
 
+  // Ícone da aba: "V" verde com o Router ativo, vermelho parado. Mesma regra do ícone da bandeja
+  // (app/tray.py, tray_state): API respondendo, SCP DICOM escutando e Orthanc gravando.
+  function trayState(health) {
+    if (!health) return [false, 'Router parado (serviço sem resposta)'];
+    if (health.dicom?.status !== 'ONLINE') return [false, 'Router parado (recepção DICOM desligada)'];
+    if (health.orthanc?.status !== 'ONLINE') return [false, 'Router parado (Orthanc local indisponível)'];
+    return [true, 'Router ativo'];
+  }
+
+  function showServiceState(health) {
+    const [active, text] = trayState(health);
+    $('#favicon').href = active ? '/assets/img/favicon-active.png' : '/assets/img/favicon-inactive.png';
+    document.title = `${active ? '●' : '○'} VOXES ROUTER — ${text}`;
+    const dot = $('#router-dot');
+    if (dot) { dot.classList.toggle('online', active); dot.classList.toggle('offline', !active); dot.title = `VOXES PACS — ${text}`; }
+  }
+
+  async function pollServiceState() {
+    const response = await fetch('/api/health', { credentials: 'same-origin', cache: 'no-store' }).catch(() => null);
+    showServiceState(response && response.ok ? await response.json().catch(() => null) : null);
+  }
+
   async function initialize() {
     renderAuthChecking();
     try {
@@ -636,4 +658,5 @@
   }
 
   bindEvents(); initialize();
+  pollServiceState(); window.setInterval(pollServiceState, 20000);
 })();

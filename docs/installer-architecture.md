@@ -8,6 +8,7 @@ O artefato único `VOXEL_ROUTER_SETUP.exe` instala, configura e valida dois comp
 |---|---|---|---|
 | VOXEL Router | `VOXELRouter.exe` e `VOXELRouterService.exe` | `VOXELRouter` / **VOXEL Router** | DICOM SCP `4242/TCP`; administração `127.0.0.1:8765` |
 | Orthanc | `orthanc\Orthanc.exe` e `VOXELOrthancService.exe` | `VOXELOrthanc` / **VOXEL Orthanc** | Sem DICOM; REST `127.0.0.1:8042` com autenticação |
+| Ícone de status (bandeja) | `VOXELTray.exe` (sessão do usuário, inicia com o Windows pelo atalho em Inicializar de todos os usuários) | — | Consulta `GET 127.0.0.1:8765/api/health` a cada 20 s: "V" verde = Router ativo (SCP DICOM escutando e Orthanc gravando), vermelho = parado. Dica "VOXES PACS — Router ativo/parado"; duplo clique abre o painel |
 
 ## Fluxo idempotente
 

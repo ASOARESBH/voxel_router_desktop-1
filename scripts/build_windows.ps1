@@ -84,6 +84,8 @@ Invoke-Checked 'PyInstaller VOXELRouterService' { & $Py -m PyInstaller --noconfi
 Invoke-Checked 'PyInstaller VOXELOrthancService' { & $Py -m PyInstaller --noconfirm --clean --name VOXELOrthancService --hidden-import win32timezone --hidden-import servicemanager --icon frontend\static\img\router.ico --add-data "config;config" app\orthanc\service_main.py }
 Invoke-Checked 'PyInstaller VOXELDiagnostics' { & $Py -m PyInstaller --noconfirm --clean --name VOXELDiagnostics --icon frontend\static\img\router.ico --add-data "config;config" scripts\diagnose_install.py }
 Invoke-Checked 'PyInstaller VOXELResetAdmin' { & $Py -m PyInstaller --noconfirm --clean --name VOXELResetAdmin --icon frontend\static\img\router.ico --add-data "config;config" scripts\reset_admin.py }
+# Ícone da bandeja (sessão do usuário, sem console). pystray carrega o backend win32 dinamicamente.
+Invoke-Checked 'PyInstaller VOXELTray' { & $Py -m PyInstaller --noconfirm --clean --windowed --name VOXELTray --hidden-import pystray._win32 --icon frontend\static\img\router.ico --add-data "frontend\static\img;frontend\static\img" --add-data "config;config" app\tray.py }
 
 if ($SkipInstaller) { Write-Host 'Instalador não gerado (-SkipInstaller).'; exit 0 }
 
