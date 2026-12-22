@@ -3,7 +3,7 @@
 ; homologados, conferidos por SHA-256 (e Authenticode no MSI) em scripts\build_windows.ps1.
 #define AppName "VOXEL Router"
 #ifndef AppVersion
-  #define AppVersion "1.1.3"
+  #define AppVersion "1.1.4"
 #endif
 #define AppPublisher "VOXEL"
 #define RouterExeName "VOXELRouter.exe"
@@ -216,11 +216,47 @@ begin
   Result := FileExists(ExpandConstant('{commonpf64}\WireGuard\wireguard.exe')) and FileExists(ExpandConstant('{commonpf64}\WireGuard\wg.exe'));
 end;
 
-procedure StopServiceIfInstalled(const ServiceName: String);
+function ServiceStopped(const ServiceName: String): Boolean;
+var
+  ResultCode: Integer;
 begin
-  if ServiceExists(ServiceName) then begin
-    ExecuteAndCheck('sc.exe', 'stop ' + ServiceName, 'Parar serviço para atualização ' + ServiceName);
+  Result := Exec(ExpandConstant('{cmd}'), '/c sc.exe query ' + ServiceName +
+    ' | find "STOPPED" >nul 2>&1', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+{ sc.exe stop só PEDE a parada e volta na hora (STOP_PENDING). Sem esperar, a cópia dos arquivos começava
+  com o processo ainda vivo e falhava em _internal\*.dll ("DeleteFile falhou; código 5. Acesso negado"). }
+procedure StopServiceAndWait(const ServiceName, ExeName: String);
+var
+  Seconds: Integer;
+  ResultCode: Integer;
+begin
+  if not ServiceExists(ServiceName) then
+    exit;
+  ExecuteAndCheck('sc.exe', 'stop ' + ServiceName, 'Parar serviço para atualização ' + ServiceName);
+  Seconds := 0;
+  while (not ServiceStopped(ServiceName)) and (Seconds < 60) do begin
+    Sleep(1000);
+    Seconds := Seconds + 1;
   end;
+  Log('Serviço ' + ServiceName + ' parado após ' + IntToStr(Seconds) + ' s: ' + BoolText(ServiceStopped(ServiceName)));
+  if not ServiceStopped(ServiceName) then begin
+    { Último recurso: o serviço não parou em 60 s; encerra o processo (a recuperação do SCM não age em atualização). }
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM ' + ExeName, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Log('taskkill ' + ExeName + ': código ' + IntToStr(ResultCode));
+    Sleep(2000);
+  end;
+end;
+
+{ Todos os executáveis do Router (serviços, diagnóstico, reset) compartilham {app}\_internal: qualquer um
+  em execução trava as DLLs. Encerra os que não são serviço, se estiverem abertos. }
+procedure CloseRouterProcesses();
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#RouterExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#DiagnosticsExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM VOXELResetAdmin.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 procedure LogExistingInstallation();
@@ -247,9 +283,11 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then begin
     LogExistingInstallation();
-    StopServiceIfInstalled('{#RouterServiceName}');
-    if not OrthancInstallationWasValid then
-      StopServiceIfInstalled('{#OrthancServiceName}');
+    StopServiceAndWait('{#RouterServiceName}', '{#RouterServiceExeName}');
+    { O serviço do Orthanc é o VOXELOrthancService.exe, que usa o mesmo {app}\_internal: precisa parar
+      também em atualização, mesmo com o Orthanc preservado (binário, storage e índice não mudam). }
+    StopServiceAndWait('{#OrthancServiceName}', '{#OrthancServiceExeName}');
+    CloseRouterProcesses();
   end;
 
   if CurStep = ssPostInstall then begin

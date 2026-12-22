@@ -197,3 +197,16 @@ def test_installer_checks_are_functions_not_expressions():
         name = check.strip()
         assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name), f"Check deve ser só o nome de uma função: {name}"
         assert re.search(rf"function {name}\(\): Boolean;", installer), f"função {name} ausente no [Code]"
+
+
+def test_installer_waits_services_to_stop_before_copying_files():
+    """Atualização falhava com "DeleteFile falhou; código 5" em _internal: sc stop não espera e o
+    serviço do Orthanc (mesmo _internal) não era parado quando o Orthanc era preservado."""
+    installer = (PROJECT_ROOT / "installer" / "VOXEL_ROUTER_SETUP.iss").read_text(encoding="utf-8-sig")
+    step = installer.split("if CurStep = ssInstall then begin", 1)[1].split("if CurStep = ssPostInstall", 1)[0]
+    assert "StopServiceAndWait('{#RouterServiceName}', '{#RouterServiceExeName}');" in step
+    assert "StopServiceAndWait('{#OrthancServiceName}', '{#OrthancServiceExeName}');" in step
+    assert "if not OrthancInstallationWasValid" not in step
+    assert "CloseRouterProcesses();" in step
+    assert "while (not ServiceStopped(ServiceName)) and (Seconds < 60) do begin" in installer
+    assert "taskkill.exe" in installer
