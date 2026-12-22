@@ -248,7 +248,7 @@ begin
   end;
 end;
 
-{ Todos os executáveis do Router (serviços, diagnóstico, reset) compartilham {app}\_internal: qualquer um
+{ Todos os executáveis do Router (serviços, diagnóstico, reset) compartilham a pasta _internal do app: qualquer um
   em execução trava as DLLs. Encerra os que não são serviço, se estiverem abertos. }
 procedure CloseRouterProcesses();
 var
@@ -284,7 +284,7 @@ begin
   if CurStep = ssInstall then begin
     LogExistingInstallation();
     StopServiceAndWait('{#RouterServiceName}', '{#RouterServiceExeName}');
-    { O serviço do Orthanc é o VOXELOrthancService.exe, que usa o mesmo {app}\_internal: precisa parar
+    { O serviço do Orthanc é o VOXELOrthancService.exe, que usa a mesma pasta _internal: precisa parar
       também em atualização, mesmo com o Orthanc preservado (binário, storage e índice não mudam). }
     StopServiceAndWait('{#OrthancServiceName}', '{#OrthancServiceExeName}');
     CloseRouterProcesses();

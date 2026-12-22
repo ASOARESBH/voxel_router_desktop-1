@@ -210,3 +210,24 @@ def test_installer_waits_services_to_stop_before_copying_files():
     assert "CloseRouterProcesses();" in step
     assert "while (not ServiceStopped(ServiceName)) and (Seconds < 60) do begin" in installer
     assert "taskkill.exe" in installer
+
+
+def test_installer_code_comments_have_no_nested_braces():
+    """Comentário Pascal { } termina no primeiro '}': "{app}" dentro dele quebra o ISCC (Syntax error)."""
+    installer = (PROJECT_ROOT / "installer" / "VOXEL_ROUTER_SETUP.iss").read_text(encoding="utf-8-sig")
+    code = installer.split("[Code]", 1)[1]
+    index, nested = 0, []
+    while index < len(code):
+        char = code[index]
+        if char == "'":
+            index = code.index("'", index + 1) + 1
+        elif code.startswith("//", index):
+            index = code.index("\n", index)
+        elif char == "{":
+            end = code.index("}", index)
+            if "{" in code[index + 1 : end]:
+                nested.append(code.count("\n", 0, index) + 1)
+            index = end + 1
+        else:
+            index += 1
+    assert nested == []
