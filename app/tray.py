@@ -7,6 +7,8 @@ parado. Não lê nem grava dados de paciente e não precisa de login.
 
 from __future__ import annotations
 
+import json
+import sys
 import threading
 import webbrowser
 from pathlib import Path
@@ -14,9 +16,10 @@ from typing import Any
 
 import httpx
 
-from app.config.settings import Settings
+from app.config.settings import AppPaths
 
 TOOLTIP_TITLE = "VOXES PACS"
+DEFAULT_PORT = 8765
 POLL_SECONDS = 20
 # O Windows corta a dica da bandeja em 127 caracteres.
 TOOLTIP_LIMIT = 127
@@ -54,21 +57,32 @@ def fetch_health(base_url: str, timeout: float = 8.0) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
-def base_url(settings: Settings) -> str:
-    port = int(settings.get("api", "port", default=8765))
+def base_url() -> str:
+    """Porta da API lida do router.json só para leitura, sem Settings(): o ícone roda como usuário comum,
+    sem acesso a ProgramData\\VOXEL\\Router\\config (ACL só de administradores/SYSTEM). Sem acesso, 8765."""
+    port = DEFAULT_PORT
+    try:
+        with (AppPaths.from_environment().config / "router.json").open("r", encoding="utf-8") as source:
+            port = int(json.load(source).get("api", {}).get("port", DEFAULT_PORT))
+    except (OSError, ValueError, TypeError, AttributeError):
+        port = DEFAULT_PORT
+    if not 1 <= port <= 65535:
+        port = DEFAULT_PORT
     return f"http://127.0.0.1:{port}"
 
 
 def image_dir() -> Path:
-    # Mesmo layout de app/api/server.py (FRONTEND_ROOT): no executável, frontend fica em _internal.
-    return Path(__file__).resolve().parents[1] / "frontend" / "static" / "img"
+    # No executável (PyInstaller onedir) os dados ficam em sys._MEIPASS (_internal); o __file__ do script
+    # principal aponta para fora dele. Em desenvolvimento, a raiz do projeto.
+    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    return root / "frontend" / "static" / "img"
 
 
 def run() -> None:
     import pystray  # dependência só do Windows (bandeja)
     from PIL import Image
 
-    url = base_url(Settings())
+    url = base_url()
     images = {True: Image.open(image_dir() / "tray-active.ico"), False: Image.open(image_dir() / "tray-inactive.ico")}
     stop = threading.Event()
     initial = tray_state(None)

@@ -66,3 +66,20 @@ def test_browser_tab_uses_same_rule():
     script = (ROOT / "frontend" / "static" / "js" / "router.js").read_text(encoding="utf-8")
     assert "function trayState(health)" in script
     assert "favicon-active.png" in script and "favicon-inactive.png" in script
+
+
+def test_base_url_without_access_to_config_falls_back(monkeypatch, tmp_path):
+    """O ícone roda como usuário comum: sem permissão no config, usa 8765 e não quebra."""
+    monkeypatch.setenv("VOXEL_ROUTER_DATA_DIR", str(tmp_path / "sem-acesso"))
+    assert tray.base_url() == "http://127.0.0.1:8765"
+    config = tmp_path / "ok" / "config"
+    config.mkdir(parents=True)
+    (config / "router.json").write_text('{"api": {"port": 9876}}', encoding="utf-8")
+    monkeypatch.setenv("VOXEL_ROUTER_DATA_DIR", str(tmp_path / "ok"))
+    assert tray.base_url() == "http://127.0.0.1:9876"
+    assert not (tmp_path / "sem-acesso").exists()
+
+
+def test_image_dir_uses_pyinstaller_internal(monkeypatch, tmp_path):
+    monkeypatch.setattr(tray.sys, "_MEIPASS", str(tmp_path), raising=False)
+    assert tray.image_dir() == tmp_path / "frontend" / "static" / "img"

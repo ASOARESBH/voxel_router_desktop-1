@@ -13,7 +13,7 @@ from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # Versão do software (router.json guarda a versão da primeira instalação).
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "default.json"
 
 
